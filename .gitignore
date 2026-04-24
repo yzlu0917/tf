@@ -25,7 +25,6 @@ env/
 /logs/
 /models/
 /chat_exports/
-/RESULTS_TECHNICAL_REPORT_*/
 /experiment_supplement/.venv*/
 /experiment_supplement/results/
 /experiment_supplement/runs/

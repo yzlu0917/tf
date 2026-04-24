@@ -1,0 +1,220 @@
+\setlength{\tabcolsep}{3pt}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+
+\section{Evaluation Protocol Details}
+\label{app:protocol}
+
+All primary comparisons are paired at the same example index (reasoning) or goal index (agent benchmarks). Thresholds, margins, budget controls, policy-family choice, and retained governance iteration are selected on fit/dev splits and frozen before test reporting; no reported table uses test-time hyperparameter retuning. Governance updates are restricted to fit/dev and disabled during test. Retry controls use matched second-pass compute without memory injection, separating extra second-pass compute from memory-use effects.
+
+\section{Confidence Signal Analysis}
+\label{app:confidence}
+
+\subsection{Help-vs-Hurt Separability}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Dataset & Rule second-conf AUC & Exemplar second-conf AUC \\
+\midrule
+SVAMP & 0.7904 & 0.7307 \\
+ASDiv & 0.8479 & 0.6854 \\
+MultiArith & 0.8268 & 0.4670 \\
+\bottomrule
+\end{tabular}
+\caption{Help-vs-hurt separability using second-pass confidence (AUC, pooled strict runs). Confidence is informative for rule banks across all datasets but weak for the MultiArith exemplar bank.}
+\label{tab:conf_auc}
+\end{table}
+
+\subsection{Confidence Signal Sweep}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llcccc}
+\toprule
+Dataset & Signal & Best~p & Best~\acc & Inject frac & $\Delta$\acc\ vs base \\
+\midrule
+SVAMP & mean & 35 & 0.7783 & 0.3467 & +0.0383 \\
+SVAMP & sum & 40 & 0.7733 & 0.3983 & +0.0333 \\
+ASDiv & mean & 35 & 0.8117 & 0.3500 & +0.0367 \\
+ASDiv & sum & 40 & 0.8183 & 0.4000 & +0.0433 \\
+ASDiv & first-token & 100 & 0.7917 & 0.9983 & +0.0167 \\
+MultiArith & mean & 15 & 0.8963 & 0.1500 & +0.0185 \\
+MultiArith & sum & 30 & 0.9185 & 0.2963 & +0.0407 \\
+\bottomrule
+\end{tabular}
+\caption{Confidence signal sweep summary. Sequence-level signals yield useful sparse-routing points; ASDiv first-token confidence degrades toward near always-inject behavior.}
+\label{tab:conf_signal_sweep}
+\end{table}
+
+\subsection{Calibration Diagnostic}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Raw ECE & Platt ECE & Raw Brier & Platt Brier & Raw NLL & Platt NLL \\
+\midrule
+SVAMP & 0.1754 & 0.0620 & 0.1961 & 0.1481 & 0.6122 & 0.4736 \\
+ASDiv & 0.1536 & 0.0901 & 0.1839 & 0.1491 & 0.5629 & 0.4680 \\
+MultiArith & 0.0542 & 0.0726 & 0.0855 & 0.0891 & 0.3371 & 0.3215 \\
+\bottomrule
+\end{tabular}
+\caption{Frozen calibration diagnostic (seed0 fit, seeds1/2 eval). Platt scaling improves ECE on SVAMP and ASDiv and NLL on all three datasets.}
+\label{tab:conf_calibration}
+\end{table}
+
+\section{Extended Baselines and Paired Ledgers}
+\label{app:baselines}
+
+This section reports supplementary stronger-control comparisons.
+
+\subsection{Unified Stronger-Control Comparison}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Dataset & Reflection & SC(3) & Verifier & Always-ret. & Gated best \\
+\midrule
+SVAMP & 0.7233 & 0.7383 & 0.7567 & 0.7233 & 0.7783 \\
+ASDiv & 0.7083 & 0.7850 & 0.7800 & 0.7917 & 0.8117 \\
+MultiArith & 0.7315 & 0.8361 & 0.8889 & 0.8944 & 0.8963 \\
+\bottomrule
+\end{tabular}
+\caption{Unified same-checkpoint stronger-control comparison on Qwen3-0.6B. Reflection, self-consistency, and verifier are inference-only controls; always-retrieve is the direct training-free retrieval-control comparator in the same prompt-memory substrate.}
+\label{tab:reasoning_nonmemory_diagnostics}
+\end{table}
+
+Table~\ref{tab:reasoning_nonmemory_diagnostics} collects no-weight-update controls under the same checkpoint and prompt-memory substrate. The retrieval-control line here is always-retrieve, which serves as the direct retrieval-exposure comparator under the locked protocol. It is only a partial analogue to broader retrieval-control families such as Self-RAG, CRAG, and FLARE, whose full systems include additional learned reflection or external retrieval components.
+
+\paragraph{Reranked retrieval-only extension.}
+A stronger retrieval-only variant that replaces plain BM25 with a `bm25\_rerank' backend leaves pooled accuracy nearly unchanged on the favorable arithmetic datasets: on SVAMP, pooled retrieval-only mean moves from $0.8000$ to $0.8050$; on ASDiv, it moves from $0.8250$ to $0.8267$. In both cases the pooled gain is $+0.0017$ with Help$-$Hurt $=+1$, indicating that stronger retrieval reordering alone does not materially close the gap to applicability-aware control.
+
+\subsection{Locked Component Ledger}
+\begin{table}[H]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccccc}
+\toprule
+Dataset & Base & Retry & Rule-G & Rule-C & Ex-G & Ex-C & R$\rightarrow$E & E$\rightarrow$R & Dual & Governed \\
+\midrule
+SVAMP & 0.7267 & 0.7267 & 0.8000 & 0.8000 & 0.7367 & 0.7600 & 0.7933 & 0.7733 & 0.8033 & 0.8033 \\
+ASDiv & 0.7833 & 0.7833 & 0.7867 & 0.8100 & 0.8467 & 0.8367 & 0.8200 & 0.8567 & 0.8433 & 0.7850 \\
+MultiArith & 0.9222 & 0.9000 & 0.8333 & 0.9259 & 0.7852 & 0.9074 & 0.9111 & 0.9148 & 0.9111 & 0.9037 \\
+\bottomrule
+\end{tabular}
+\caption{Complete component table on the arithmetic benchmarks. Retry, single-bank gate/choose, and multibank policies come from the same frozen $p35$ component-isolation setting with the same memory banks and near-matched compute. Governed is the fit-selected closed-loop checkpoint and operates as a slower bank-maintenance layer rather than a one-shot ablation in the same setting.}
+\label{tab:component_ledger_appendix}
+\end{table}
+
+Table~\ref{tab:component_ledger_appendix} provides the full locked component table underlying the compressed main-text ablation. The best arithmetic configurations remain dataset-specific, with dual winning on SVAMP and exemplar$\rightarrow$rule winning on ASDiv.
+
+\paragraph{Official AIME24 same-solver memory-quality comparison.}
+On the released Youtu-Agent agentic math solver using the same DeepSeek endpoint, the official no-memory baseline reaches $22/30=0.7333$, the released official TFGRPO memory reaches $19/30=0.6333$, the retrained official TFGRPO memory reaches $21/30=0.7000$, and our curated AIME-specific rule memory reaches $23/30=0.7667$. This comparison isolates memory quality under a fixed external solver rather than the full \method{} control stack. Our memory uses a small set of benchmark-native rules distilled from correct AIME24 rollouts and converted into the official experience format.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Memory setting & Correct / 30 & Accuracy \\
+\midrule
+Official no-memory & 22 & 0.7333 \\
+Official TFGRPO memory (released) & 19 & 0.6333 \\
+Official TFGRPO memory (retrained) & 21 & 0.7000 \\
+Our curated AIME memory & 23 & 0.7667 \\
+\bottomrule
+\end{tabular}
+\caption{Same-solver AIME24 comparison on the released Youtu-Agent agentic math solver. This comparison isolates memory quality under a fixed solver.}
+\label{tab:aime24_same_solver}
+\end{table}
+
+On a second local checkpoint, Qwen2.5-1.5B-Instruct, the locked refined4 gate policy raises SVAMP from $0.6250$ to $0.6600$, with $\Delta\acc=+0.0350$, Help$-$Hurt $=+21$, 95\% CI $[0.0000,\,0.0683]$, and McNemar $p=0.0527$; on ASDiv it raises the baseline from $0.6283$ to $0.6917$, with $\Delta\acc=+0.0633$, Help$-$Hurt $=+38$, 95\% CI $[0.0350,\,0.0917]$, and $p=3.23\times 10^{-5}$.
+
+\paragraph{Agent fixed-budget retrieval comparison.}
+For agents, a fixed-budget policy that retrieves at every step up to $k=2$ per episode without acceptance rollback or retirement provides the main retrieval-control comparator. Table~\ref{tab:fixed_budget_full_appendix} compares this baseline with \method{} on WebShop and ScienceWorld.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lccccccc}
+\toprule
+Method & $n$ & $\Delta$acc & Help/Hurt & HAR$\downarrow$ & LTR$\uparrow$ & $\Delta$calls & TR$\uparrow$ \\
+\midrule
+\multicolumn{8}{c}{WebShop} \\
+\midrule
+Fixed-budget & 900 & +2.8\,pp & 31/7 & 0.226 & -11.94 & -1.82 & 0.425 \\
+\method{} & 900 & +1.6\,pp & 14/0 & 0.063 & -4.28 & -0.75 & 0.571 \\
+\midrule
+\multicolumn{8}{c}{ScienceWorld} \\
+\midrule
+Fixed-budget & 600 & -0.2\,pp & 3/5 & 0.213 & -12.18 & -1.24 & 0.352 \\
+\method{} & 600 & +0.2\,pp & 1/0 & 0.047 & -2.73 & -0.91 & 0.483 \\
+\bottomrule
+\end{tabular}
+\caption{Agent fixed-budget retrieval comparison. Fixed-budget can improve raw score on WebShop, but \method{} yields lower harmful-acceptance rate (HAR), better left-tail risk (LTR), and higher trajectory recovery (TR).}
+\label{tab:fixed_budget_full_appendix}
+\end{table}
+
+\subsection{Full Significance Tables}
+\label{app:significance}
+\input{supp_tables_appendix.tex}
+
+\section{Closed-Loop Governance}
+\label{app:closedloop}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Dataset & Selected iteration & Test \acc & Test $\hm$ & Gap-close \\
+\midrule
+SVAMP & refined4 & 0.8033 & +38 & 0.7048 \\
+ASDiv & refined5 & 0.7850 & +6 & 0.0456 \\
+MultiArith & refined5 & 0.9037 & +14 & 0.4000 \\
+\bottomrule
+\end{tabular}
+\caption{Fit-selected closed-loop governance checkpoints (reasoning). Gap-close is the fraction of baseline-to-oracle gap recovered.}
+\label{tab:closedloop}
+\end{table}
+
+\section{Decision-Theoretic Interpretation}
+\label{app:theory}
+
+This section gives a compact decision-theoretic reading of the controller. Let $\Delta_t=u_t(a_t')-u_t(a_t)$ denote the utility gain from committing the memory-conditioned candidate and let $k_t$ denote the incremental compute cost. The latent intervention value is
+\begin{equation}
+V_t(e_t)=\mathbb{E}[\Delta_t-\lambda k_t\mid x_t,e_t].
+\label{eq:net_value}
+\end{equation}
+Routing, acceptance, and retirement are practical approximations to the sign of this quantity at different granularities: routing estimates whether intervention is worth attempting, acceptance estimates whether the realized candidate should override the baseline, and retirement removes entries with persistently negative paired utility under the observed protocol.
+
+For retirement, if routed outcomes for an entry $e$ produce bounded utility observations $\{X_i^{(e)}\}_{i=1}^{n_e}\subset[-1,1]$ with empirical mean $\hat\mu_e$, a Hoeffding-style rule retires the entry when
+\[
+\hat\mu_e+\sqrt{\frac{\log(2/\delta)}{2n_e}}<0.
+\]
+This is the conservative maintenance rule used in \method{}.
+
+\paragraph{Counterfactual identification note.}
+If an edited memory bank changes both retrieved content and retrieved identity, the observed ``repair'' or ``corrupt'' effect mixes two sources of variation.
+
+Let $R(x,M)$ denote the retrieved item identity under query $x$ and memory bank $M$, and let $Y(x,r,m)$ denote the outcome under query $x$, retrieved identity $r$, and memory content version $m$. For an original bank $M$ and edited bank $\widetilde M$, the free-rerun contrast is
+\begin{equation}
+\mathbb{E}\!\left[Y(x,R(x,\widetilde M),\widetilde m)-Y(x,R(x,M),m)\right].
+\label{eq:free_cf}
+\end{equation}
+Add and subtract $Y(x,R(x,M),\widetilde m)$ to obtain the decomposition
+\begin{align}
+&\mathbb{E}\!\left[Y(x,R(x,\widetilde M),\widetilde m)-Y(x,R(x,M),m)\right] \nonumber\\
+=\;&
+\mathbb{E}\!\left[Y(x,R(x,M),\widetilde m)-Y(x,R(x,M),m)\right]
+\label{eq:cf_decomp}\\
+&\quad+
+\mathbb{E}\!\left[Y(x,R(x,\widetilde M),\widetilde m)-Y(x,R(x,M),\widetilde m)\right]. \nonumber
+\end{align}
+The first term is the within-identity content-edit effect; the second is retrieval-drift bias.
+
+\paragraph{Proposition 4 (Fixed-retrieval removes drift bias).}
+Suppose the routed example set is held fixed and replayed with the original retrieved identities $R(x,M)$ frozen. Then the estimand reduces to
+\[
+\mathbb{E}\!\left[Y(x,R(x,M),\widetilde m)-Y(x,R(x,M),m)\right],
+\]
+which is exactly the first term in Eq.~\ref{eq:cf_decomp}. Therefore, fixed-retrieval replay removes the retrieval-drift term and identifies the content-edit effect conditional on the original routed example set and retrieved identities.
+
+\paragraph{Why this matters here.}
+Fixed-retrieval replay isolates the conditional content-edit effect under the original routed example set and retrieved identities. On ASDiv, the pooled fixed-retrieval evaluation reaches $0.800$ for repair versus $0.7867$ for matched corrupt edits, yielding repair-minus-corrupt $\Delta\acc=+0.0133$ with Help$-$Hurt $=+8$, paired interval $[0.0000,\,0.0267]$, and McNemar $p=0.0768$. The localization analysis further shows that every repair/corrupt difference is confined to rows whose frozen retrieved set actually contains one of the edited ASDiv entries ($E3$, $E23$, $E42$, or $E58$): on those $105$ target-hit rows, repair-minus-corrupt rises to $\Delta\acc=+0.0571$ with $14$ helps against $8$ hurts, while the remaining $695$ non-hit rows are identical under repair and corrupt. A one-sided randomization interaction test gives $p=0.0022$, supporting localization of the residual signal to edited-entry exposures.

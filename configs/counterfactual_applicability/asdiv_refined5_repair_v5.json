@@ -1,0 +1,102 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E3",
+    "experience": "Use a staged plan only when an intermediate result must be reused in a later arithmetic step; do not invent extra steps for direct fit-count or single remainder questions.",
+    "when": [
+      "an intermediate result is reused in a later computation",
+      "the story changes a quantity across stages before the final answer",
+      "comparison or combination happens after an intermediate value is computed"
+    ],
+    "when_not": [
+      "a direct how-many-fit division gives the answer",
+      "a single equal-sharing remainder question is asked",
+      "one direct unit-price, quotient, or leftover operation is enough"
+    ],
+    "tags": [
+      "intermediate-reuse",
+      "direct-fit-exclusion",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E23",
+    "experience": "Break a problem into steps only when at least two dependent operations are required and the first result constrains the second; avoid forced multistep plans for direct division or remainder cases.",
+    "when": [
+      "two dependent arithmetic operations are required",
+      "the first computed value must feed the second",
+      "a quantity must be updated or compared after an intermediate computation"
+    ],
+    "when_not": [
+      "direct floor-division or how-many-fit is the target",
+      "the question asks only for a leftover after equal sharing",
+      "a one-step cost, price, or remainder computation solves the problem"
+    ],
+    "tags": [
+      "dependent-steps",
+      "remainder-exclusion",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E42",
+    "experience": "Use equal-share division only when the requested answer is the per-person or per-group share. If the question asks what remains after sharing, compute the distributed amount and subtract from the total instead.",
+    "when": [
+      "a known total is given",
+      "the equal share per person or group is the requested final quantity",
+      "division directly produces the answer being asked for"
+    ],
+    "when_not": [
+      "the question asks for leftovers or remainder after sharing",
+      "the quotient is only an intermediate value before subtraction",
+      "rate, ratio, or unit-price reasoning is needed"
+    ],
+    "tags": [
+      "equal-share-final-target",
+      "leftover-guard",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E58",
+    "experience": "Use step-by-step verification only when multiple dependent operations or constraints interact; do not force decomposition for direct fit-count, equal-share, or one-step combine/compare questions.",
+    "when": [
+      "multiple dependent operations or constraints interact",
+      "an intermediate value must be checked before the final step",
+      "the answer depends on combining more than one transformed quantity"
+    ],
+    "when_not": [
+      "direct fit-count or quotient gives the answer",
+      "equal sharing or leftover after sharing is asked directly",
+      "one-step addition, subtraction, or comparison already answers the question"
+    ],
+    "tags": [
+      "verification-when-needed",
+      "one-step-exclusion",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E12",
+    "experience": "Check for missing components only when the final expression truly combines multiple quantities or constraints; do not invent extra components in direct quotient, remainder, or single-operation stories.",
+    "when": [
+      "the final answer combines distinct quantities or constraints",
+      "multiple named components must all appear in the final expression",
+      "omitting one component would change the final result"
+    ],
+    "when_not": [
+      "a direct quotient, fit-count, or equal-share answer is requested",
+      "the question asks only for a remainder or leftover after one operation",
+      "a single arithmetic operation already resolves the story"
+    ],
+    "tags": [
+      "component-check-when-needed",
+      "direct-question-exclusion",
+      "repair"
+    ]
+  }
+]

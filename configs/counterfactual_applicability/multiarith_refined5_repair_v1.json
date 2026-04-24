@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "Multiply group count by amount per group only when the task asks for a total before any subtraction or remainder step.",
+    "when": [
+      "groups each contain the same amount",
+      "need the total before another operation",
+      "per-group quantity must be multiplied"
+    ],
+    "when_not": [
+      "remaining or leftover after use",
+      "rest of a total after spending",
+      "extra items after some are taken"
+    ],
+    "tags": [
+      "group-times-size",
+      "total-before-subtract",
+      "anti-remainder"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Multiply price per item by quantity only when the problem is explicitly about money cost.",
+    "when": [
+      "money price per item is given",
+      "buying multiple items",
+      "total cost is asked"
+    ],
+    "when_not": [
+      "tickets or rides as item counts",
+      "remaining quantity after spending",
+      "non-money counting problem"
+    ],
+    "tags": [
+      "money-cost",
+      "price-times-quantity",
+      "anti-counting"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Multiply units by items per unit only when the task asks for a total quantity or total price, not a remainder after use.",
+    "when": [
+      "packaged or grouped items",
+      "total quantity from units is needed",
+      "pricing from total quantity"
+    ],
+    "when_not": [
+      "remaining quantity after some are used",
+      "rest or leftover after spending",
+      "not a pricing or total-quantity task"
+    ],
+    "tags": [
+      "units-times-items",
+      "total-quantity",
+      "anti-remainder"
+    ]
+  }
+]

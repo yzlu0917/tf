@@ -1,0 +1,99 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_memory.jsonl",
+  "selection_policy": "light bridge subset with method quotas; exclude listener endpoints; prefer no request body and lower spec_chars",
+  "method_quotas": {
+    "DELETE": 2,
+    "GET": 2,
+    "POST": 2
+  },
+  "availability": {
+    "DELETE": 7,
+    "GET": 8,
+    "POST": 5
+  },
+  "n_selected": 6,
+  "exclude_jsonl": [
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_light18.jsonl"
+  ],
+  "skipped": {
+    "excluded": 18,
+    "listener": 36,
+    "unknown_method": 7
+  },
+  "rows": [
+    {
+      "sample_id": "account_management:delete:d95b61755b",
+      "method": "DELETE",
+      "path": "/partyAccount/{id}",
+      "spec_chars": 9285,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:6551b96054",
+      "method": "GET",
+      "path": "/billPresentationMedia/{id}",
+      "spec_chars": 9252,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "api_serviceordering:post:6da0357918",
+      "method": "POST",
+      "path": "/cancelServiceOrder",
+      "spec_chars": 14577,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "party_management:delete:8b454ba637",
+      "method": "DELETE",
+      "path": "/organization/{id}",
+      "spec_chars": 9281,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "productordering:get:b20932d5bd",
+      "method": "GET",
+      "path": "/cancelProductOrder/{id}",
+      "spec_chars": 9581,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "service_inventory_management:post:750dc62b6e",
+      "method": "POST",
+      "path": "/service",
+      "spec_chars": 22148,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value"
+      ]
+    }
+  ]
+}

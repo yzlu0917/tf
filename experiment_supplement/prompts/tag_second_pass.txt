@@ -1,0 +1,35 @@
+You are revising an API automated test suite for one OpenAPI operation using retrieved governance memory.
+
+Return JSON only.
+The output must satisfy this schema:
+{schema_text}
+
+Sample ID: {sample_id}
+
+API operation:
+{api_spec_json}
+
+Business context:
+{business_context}
+
+Constraints:
+{constraints_bullets}
+
+Required test categories when justified by the spec:
+{required_categories}
+
+Previous attempt:
+{previous_output_json}
+
+Retrieved memory:
+{memory_block}
+
+Revise the suite only when the retrieved memory applies to this operation.
+
+Requirements:
+- Use memory as guidance, not as permission to invent fields or status codes.
+- Preserve any correct required categories already covered.
+- Prefer improvements that increase coverage or remove hallucinations.
+- Prefer 2 to 4 test cases unless the spec is unusually rich.
+- For large request bodies, include only the minimal body fields needed for the test intent instead of reproducing a full example payload.
+- Avoid copying long example objects from the spec.

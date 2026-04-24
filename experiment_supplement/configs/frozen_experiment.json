@@ -1,0 +1,26 @@
+{
+  "task_name": "api_test_case_generation",
+  "experiment_name": "test100_35b_refined_static",
+  "model_name": "Qwen3.5-35B-A3B",
+  "model_config": "configs/model_local_qwen3_35b_a3b.json",
+  "dataset_manifest": "data/raw/manifest.json",
+  "dev_file": "data/processed/dev.jsonl",
+  "test_file": "data/processed/test.jsonl",
+  "schema_path": "configs/test_case_schema.json",
+  "scoring_config": "configs/scoring_rules.yaml",
+  "baseline_prompt": "prompts/baseline.txt",
+  "retry_prompt": "prompts/retry.txt",
+  "tag_second_pass_prompt": "prompts/tag_second_pass.txt",
+  "memory_bank_files": [
+    "memory_bank_refined_static/rules.jsonl",
+    "memory_bank_refined_static/errors.jsonl",
+    "memory_bank_refined_static/exemplars.jsonl"
+  ],
+  "tau": -0.05480627207956243,
+  "accept_margin": 0.0,
+  "top_k": 3,
+  "schema_filter_mode": "loose",
+  "max_tokens": 1400,
+  "temperature": 0.0,
+  "notes": "Frozen after dev40. Do not modify prompt, rubric, tau, top_k, max_tokens, or memory contents during test."
+}

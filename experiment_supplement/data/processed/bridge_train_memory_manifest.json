@@ -1,0 +1,57 @@
+{
+  "n_all_usable_operations": 221,
+  "n_excluded_operations": 140,
+  "n_bridge_train_operations": 81,
+  "exclude_jsonl": [
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/dev.jsonl",
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/test.jsonl"
+  ],
+  "excluded_breakdown": {
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/dev.jsonl": 40,
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/test.jsonl": 100
+  },
+  "split_manifest": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/split_manifest.json",
+  "out_jsonl": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_memory.jsonl",
+  "files": [
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml",
+      "operations": 59,
+      "kept": 59
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF622-ProductOrdering-v5.0.0.oas.yaml",
+      "operations": 21,
+      "kept": 21
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF629-Customer_Management-v5.0.1.oas.yaml",
+      "operations": 12,
+      "kept": 12
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF632-Party_Management-v5.0.0.oas.yaml",
+      "operations": 20,
+      "kept": 20
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF638-Service_Inventory_Management-v5.0.0.oas.yaml",
+      "operations": 12,
+      "kept": 12
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF641-ServiceOrdering-v4.1.0.swagger.json",
+      "operations": 20,
+      "kept": 20
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF648-Quote-v4.0.0.swagger.json",
+      "operations": 12,
+      "kept": 12
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF666-Account_Management-v5.0.0.oas.yaml",
+      "operations": 65,
+      "kept": 65
+    }
+  ]
+}

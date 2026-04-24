@@ -1,0 +1,39 @@
+{
+  "name": "multiarith_closed_loop_refine_iterations",
+  "baseline_jsons": [
+    "artifacts/multiarith_baseline_eval180_seed0_conf.json",
+    "artifacts/multiarith_baseline_eval180_seed1_conf.json",
+    "artifacts/multiarith_baseline_eval180_seed2_conf.json"
+  ],
+  "iterations": [
+    {
+      "label": "curated",
+      "memory_json": "artifacts/exp_lib_curated_schema_v1_diverse.json",
+      "gate_jsons": [
+        "artifacts/multiarith_conf_gate_curatedschema_schema_v1_eval180_seed0_p35.json",
+        "artifacts/multiarith_conf_gate_curatedschema_schema_v1_eval180_seed1_p35.json",
+        "artifacts/multiarith_conf_gate_curatedschema_schema_v1_eval180_seed2_p35.json"
+      ]
+    },
+    {
+      "label": "refined4_dropE25E66",
+      "memory_json": "artifacts/exp_lib_curated_schema_v1_diverse_refined4_trainp85_multiseed_dropE25E66.json",
+      "report_json": "artifacts/exp_lib_curated_schema_v1_diverse_refined4_trainp85_multiseed_dropE25E66.report.json",
+      "gate_jsons": [
+        "artifacts/multiarith_conf_gate_refined4_dropE25E66_schema_v1_eval180_seed0_p35.json",
+        "artifacts/multiarith_conf_gate_refined4_dropE25E66_schema_v1_eval180_seed1_p35.json",
+        "artifacts/multiarith_conf_gate_refined4_dropE25E66_schema_v1_eval180_seed2_p35.json"
+      ]
+    },
+    {
+      "label": "refined5_relaxed",
+      "memory_json": "artifacts/exp_lib_curated_schema_v1_diverse_refined5_trainp85_multiseed_relaxed.json",
+      "report_json": "artifacts/exp_lib_curated_schema_v1_diverse_refined5_trainp85_multiseed_relaxed.report.json",
+      "gate_jsons": [
+        "artifacts/multiarith_conf_gate_refined5_relaxed_schema_v1_eval180_seed0_p35.json",
+        "artifacts/multiarith_conf_gate_refined5_relaxed_schema_v1_eval180_seed1_p35.json",
+        "artifacts/multiarith_conf_gate_refined5_relaxed_schema_v1_eval180_seed2_p35.json"
+      ]
+    }
+  ]
+}

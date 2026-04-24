@@ -1,0 +1,9 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_probe6.jsonl",
+  "target_sample_id": "account_management:get:1898b738ff",
+  "n_selected": 1,
+  "method": "GET",
+  "path": "/billFormat/{id}",
+  "spec_chars": 9084,
+  "rationale": "single-sample dynamic probe chosen because sampled decoding diagnostics already showed non-zero score variance on this unused bridge sample"
+}

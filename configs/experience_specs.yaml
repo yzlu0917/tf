@@ -1,0 +1,31 @@
+rule_general_v1:
+  language: English
+  actionable: true
+  require_verb_start: false
+  ban_meta_talk: true
+  one_sentence: true
+  ensure_period: true
+  max_words: 32
+  max_chars: 280
+  allow_digits: true
+  allow_currency: false
+  # Turn this on if you observe the library copying many question-specific numbers.
+  disallow_question_number_overlap: false
+  question_number_overlap_min_digits: 2
+  allowed_numbers: []
+  banned_phrases: []
+
+rule_legacy_strict_v0:
+  language: English
+  actionable: true
+  require_verb_start: true
+  ban_meta_talk: true
+  one_sentence: true
+  ensure_period: true
+  max_words: 32
+  max_chars: 280
+  allow_digits: false
+  allow_currency: false
+  disallow_question_number_overlap: false
+  banned_phrases: []
+

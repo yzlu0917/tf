@@ -1,0 +1,5 @@
+deepseek-v3.1:
+  base_url: https://ark.cn-beijing.volces.com/api/v3
+  endpoint: your-endpoint-id
+  api_key: your-api-key
+  limit: 50

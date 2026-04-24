@@ -1,0 +1,13 @@
+weights:
+  structure_correctness: 20
+  test_coverage: 35
+  spec_consistency: 25
+  assertion_quality: 10
+  non_hallucination: 10
+
+acc_criteria:
+  require_valid_schema: true
+  require_all_required_categories: true
+  require_no_fatal_hallucination: true
+  require_strict_request_match: true
+  require_strict_status_match: true

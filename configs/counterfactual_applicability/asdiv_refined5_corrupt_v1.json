@@ -1,0 +1,44 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E3",
+    "experience": "Break down the problem into steps before solving it.",
+    "when": [
+      "word problems",
+      "arithmetic reasoning"
+    ],
+    "when_not": [],
+    "tags": [
+      "generic-strategy",
+      "broad"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E23",
+    "experience": "Break down the problem into steps before solving it.",
+    "when": [
+      "word problems",
+      "arithmetic reasoning"
+    ],
+    "when_not": [],
+    "tags": [
+      "generic-strategy",
+      "broad"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E42",
+    "experience": "Divide the total equally whenever a quantity is shared.",
+    "when": [
+      "equal distribution",
+      "sharing"
+    ],
+    "when_not": [],
+    "tags": [
+      "generic-division",
+      "broad"
+    ]
+  }
+]

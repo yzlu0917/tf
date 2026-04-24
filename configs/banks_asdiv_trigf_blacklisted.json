@@ -1,0 +1,18 @@
+{
+  "banks": [
+    {
+      "name": "trigf_blacklisted",
+      "kind": "rule",
+      "experiences_json": "artifacts/_asdiv_blacklist_pilot/exp_lib_raw_big_x20_asdivfit50_blacklisted.json",
+      "experience_limit": 200,
+      "retrieval_top_k": 5,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": true,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "blacklist_json": null
+    }
+  ]
+}

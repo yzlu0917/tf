@@ -1,0 +1,599 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+
+\graphicspath{{figures/}}
+
+\newcommand{\method}{TAG}
+\newcommand{\hm}{\text{Help}-\text{Hurt}}
+\newcommand{\acc}{\text{Acc}}
+\newcommand{\score}{\text{Score}}
+\newcommand{\calls}{\text{Calls/Q}}
+\setlength{\tabcolsep}{3pt}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+
+\begin{document}
+\appendix
+
+This supplement expands the evidence behind the main paper.
+Appendix~\ref{app:protocol} details the evaluation protocol.
+Appendix~\ref{app:confidence} analyzes confidence signals.
+Appendix~\ref{app:significance} provides the full significance ledger.
+Appendix~\ref{app:baselines} documents extended baselines.
+Appendix~\ref{app:agent_extended} gives extended agent results.
+Appendix~\ref{app:closedloop} reports closed-loop governance.
+Appendix~\ref{app:theory} contains theoretical notes.
+Appendix~\ref{app:reasoning_extended} provides extended reasoning tables.
+Appendix~\ref{app:api_transfer} reports transfer to structured API test generation.
+Appendix~\ref{app:reproducibility} covers reproducibility.
+
+%% ====================================================================
+\section{Evaluation Protocol Details}
+\label{app:protocol}
+%% ====================================================================
+
+\subsection{Claim-Eligibility Requirements}
+All claim-critical comparisons are paired at the same example index (reasoning) or goal index (agent benchmarks).
+A result is claim-eligible only if baseline and policy are evaluated on exactly matched paired units.
+
+\subsection{Determinism Requirement for Agent Evaluation}
+Agent wrappers can introduce stochastic variance that contaminates paired attribution.
+We treat such variance as a protocol violation and only report post-fix tables where wrapper randomness is controlled.
+
+\subsection{Fit-to-Test Lock}
+Thresholds, margins, budget controls, policy-family choice, and retained governance iteration are selected on fit/dev splits and frozen before test reporting.
+No claim table uses test-time hyperparameter retuning.
+Retirement/governance updates are restricted to fit/dev and disabled during test.
+
+\subsection{Pooled Agent Summaries}
+For WebShop and ScienceWorld, pooled agent tables concatenate paired goal-index rows across the frozen evaluation seeds and then report effect sizes on that pooled paired table.
+Seed-level breakdowns remain available for key contrasts in Appendix~\ref{app:agent_extended}, and archived source tables record the pooled $n_{\text{total}}$, bootstrap settings, and paired delta summaries.
+
+\subsection{Two-Stage Governance Protocol}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Stage A (fit/dev):} Run paired diagnostics, select thresholds/margins/budgets, choose the policy family and retained governance iteration, and apply memory retirement updates.
+\item \textbf{Stage B (test):} Freeze policy family, memory bank, and selected governance iteration from Stage~A; run one-shot paired evaluation with no further retirement or hyperparameter reselection.
+\end{enumerate}
+All refined checkpoints reported in the paper follow this A$\rightarrow$B boundary.
+
+\subsection{Compute-Matched Controls}
+For reasoning tasks, retry controls use matched second-pass compute without memory injection.
+Near-zero retry lift is required before attributing gains to memory applicability.
+
+%% ====================================================================
+\section{Confidence Signal Analysis}
+\label{app:confidence}
+%% ====================================================================
+
+\subsection{Help-vs-Hurt Separability}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Dataset & Rule second-conf AUC & Exemplar second-conf AUC \\
+\midrule
+SVAMP & 0.7904 & 0.7307 \\
+ASDiv & 0.8479 & 0.6854 \\
+MultiArith & 0.8268 & 0.4670 \\
+\bottomrule
+\end{tabular}
+\caption{Help-vs-hurt separability using second-pass confidence (AUC, pooled strict runs). Confidence is informative for rule banks across all datasets but weak for MultiArith exemplar bank.}
+\label{tab:conf_auc}
+\end{table}
+
+\subsection{Confidence Signal Sweep}
+Using fixed baseline/retrieval run pairs, we sweep gate percentiles for three confidence variants.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llcccc}
+\toprule
+Dataset & Signal & Best~p & Best~\acc & Inject frac & $\Delta$\acc\ vs base \\
+\midrule
+SVAMP & mean & 35 & 0.7783 & 0.3467 & +0.0383 \\
+SVAMP & sum & 40 & 0.7733 & 0.3983 & +0.0333 \\
+ASDiv & mean & 35 & 0.8117 & 0.3500 & +0.0367 \\
+ASDiv & sum & 40 & 0.8183 & 0.4000 & +0.0433 \\
+ASDiv & first-token & 100 & 0.7917 & 0.9983 & +0.0167 \\
+MultiArith & mean & 15 & 0.8963 & 0.1500 & +0.0185 \\
+MultiArith & sum & 30 & 0.9185 & 0.2963 & +0.0407 \\
+\bottomrule
+\end{tabular}
+\caption{Confidence signal sweep summary. Sequence-level signals (mean/sum) yield useful sparse-routing points; ASDiv first-token confidence degrades toward near always-inject behavior.}
+\label{tab:conf_signal_sweep}
+\end{table}
+
+\subsection{Calibration Diagnostic (Frozen Fit-to-Test)}
+We fit Platt scaling on seed0 baseline confidence and evaluate calibration on frozen seeds1/2.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Raw ECE & Platt ECE & Raw Brier & Platt Brier & Raw NLL & Platt NLL \\
+\midrule
+SVAMP & 0.1754 & 0.0620 & 0.1961 & 0.1481 & 0.6122 & 0.4736 \\
+ASDiv & 0.1536 & 0.0901 & 0.1839 & 0.1491 & 0.5629 & 0.4680 \\
+MultiArith & 0.0542 & 0.0726 & 0.0855 & 0.0891 & 0.3371 & 0.3215 \\
+\bottomrule
+\end{tabular}
+\caption{Frozen calibration diagnostic (seed0 fit, seeds1/2 eval). Platt scaling improves ECE on SVAMP and ASDiv and NLL on all three datasets.}
+\label{tab:conf_calibration}
+\end{table}
+
+%% ====================================================================
+\section{Full Significance Ledger}
+\label{app:significance}
+%% ====================================================================
+
+The tables below include all positive, neutral, and negative comparisons.
+
+\begingroup
+\scriptsize
+\input{supp_tables_generated.tex}
+\endgroup
+
+%% ====================================================================
+\section{Extended Baselines}
+\label{app:baselines}
+%% ====================================================================
+
+\subsection{Protocol-Locked Reasoning Controls}
+
+The claim-critical reasoning mainline uses a single checkpoint (Qwen3-0.6B) for the no-memory baseline, retry, and memory-gated policies reported in the main paper.
+Retry is shown in main Table~1, and Table~\ref{tab:svamp_always_inject} below adds a same-checkpoint always-inject control on SVAMP.
+We additionally reran three prompt-only non-memory controls on the same Qwen3-0.6B checkpoint under the current code snapshot: reflection prompts (p35), self-consistency with 3 samples (p12), and lightweight verification (p18).
+Because these reruns were added after the claim-critical tables were locked, we report them as supplementary diagnostics rather than primary baselines.
+Table~\ref{tab:q06b_prompt_only_followups} shows a mixed pattern: on SVAMP and ASDiv, all three remain below the fit-selected \method{} policy; on near-ceiling MultiArith, reflection and self-consistency are essentially tied with \method{}, while verifier is slightly below.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+Dataset & Baseline & \method{} & Reflect & Self-consistency-3 & Verifier \\
+\midrule
+SVAMP & 74.0 & 81.0 & 75.3 & 76.0 & 74.0 \\
+ASDiv & 77.5 & 85.2 & 78.0 & 79.3 & 77.5 \\
+MultiArith & 87.8 & 89.1 & 89.3 & 89.4 & 88.5 \\
+\bottomrule
+\end{tabular}
+\caption{Same-checkpoint prompt-only follow-up diagnostics on Qwen3-0.6B under the current code snapshot (multi-seed mean accuracy, \%). Reflection uses p35 and 1.35 calls/query; self-consistency-3 uses p12 and 1.36/1.36/1.37 calls/query on SVAMP/ASDiv/MultiArith; verifier uses p18 and 1.36/1.36/1.37 calls/query.}
+\label{tab:q06b_prompt_only_followups}
+\end{table}
+
+\subsection{Always-Inject Baseline (SVAMP)}
+At library size $|E|=100$ (eval200, seeds012), always-inject underperforms baseline ($-1.9$\,pp) while confidence-gated routing improves accuracy at lower call cost:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Policy & \acc & \calls{} & Oracle-gap close \\
+\midrule
+Baseline & 0.7400 & 1.00 & 0.0000 \\
+Always-inject two-pass & 0.7233 & 2.00 & $-$0.1886 \\
+Conf-gated two-pass (p35) & 0.7783 & 1.35 & 0.3956 \\
+\bottomrule
+\end{tabular}
+\caption{SVAMP always-inject baseline comparison. Oracle-gap close uses the same paired Oracle upper bound as main Table~1.}
+\label{tab:svamp_always_inject}
+\end{table}
+
+\subsection{Fixed-Budget Retrieval (Agent Benchmarks)}
+
+\paragraph{WebShop (seeds 6/7/8, $n=300$).}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Policy & $\Delta$acc vs baseline & Help/Hurt & $\Delta$score & $\Delta$calls \\
+\midrule
+\method{} & +1.3\,pp & 6/2 & +0.39 & $-$0.62 \\
+Fixed-budget ($k$=2) & +5.3\,pp & 21/5 & +1.03 & $-$2.44 \\
+\bottomrule
+\end{tabular}
+\caption{WebShop seeds678 paired comparison. Fixed-budget outperforms \method{} on this slice.}
+\label{tab:fixedbudget_webshop}
+\end{table}
+
+\paragraph{ScienceWorld (seeds 0/1/2, $n=300$).}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Policy & $\Delta$acc vs scoreprior & Help/Hurt & $\Delta$score & $\Delta$calls \\
+\midrule
+\method{}-adaptive & +0.3\,pp & 1/0 & +1.02 & $-$1.06 \\
+Fixed-budget ($k$=2) & +0.0\,pp & 0/0 & +1.32 & $-$1.36 \\
+\bottomrule
+\end{tabular}
+\caption{ScienceWorld fixed-budget comparison. \method{} has slightly higher accuracy; fixed-budget has slightly better score/cost.}
+\label{tab:fixedbudget_scienceworld}
+\end{table}
+
+\subsection{ReAct-Like Always-Retrieve Pilot (WebShop eval30, seeds678)}
+
+A ReAct-like always-retrieve/no-rollback control on a small pilot ($N=90$) achieves slightly higher accuracy than baseline ($\Delta$acc$=+2.2$\,pp) but with severely degraded trajectory quality ($\Delta$score$=-2.56$, $\Delta$calls$=+9.6$), supporting the claim that governance improves operating points versus ``always use memory'' controls.
+
+%% ====================================================================
+\section{Extended Agent Results}
+\label{app:agent_extended}
+%% ====================================================================
+
+\subsection{WebShop Family Detail (n=900)}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Policy & acc & score & calls & $\Delta$acc & Help/Hurt & routed/Q & accepted/Q & invalid/Q \\
+\midrule
+Baseline & 0.0667 & 3.6355 & 9.6978 & +0.0000 & --- & 0.0000 & 0.0000 & 0.0000 \\
+\method{}-v3 & 0.0789 & 4.0036 & 8.8678 & +0.0122 & 17/6 & 0.8500 & 0.4678 & 0.4111 \\
+\method{}-base & 0.0833 & 4.0145 & 9.0400 & +0.0167 & 22/7 & 0.8622 & 0.5311 & 0.4122 \\
+\method{} & 0.0822 & 4.0077 & 8.9522 & +0.0156 & 20/6 & 0.8544 & 0.4889 & 0.4111 \\
+\bottomrule
+\end{tabular}
+\caption{Full WebShop family metrics ($n=900$). Help/Hurt counts are raw paired outcome flips against the no-memory baseline.}
+\label{tab:webshop_family}
+\end{table}
+
+\subsection{Seed-Level Breakdowns for Mechanism Contrasts}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Contrast & Seed & $n$ & $\Delta$acc & help & hurt & McNemar $p$ \\
+\midrule
+base$\rightarrow$+unlock & 0 & 100 & +0.0000 & 0 & 0 & 1 \\
+base$\rightarrow$+unlock & 1 & 100 & +0.0100 & 1 & 0 & 1 \\
+base$\rightarrow$+unlock & 2 & 100 & +0.0200 & 2 & 0 & 0.5 \\
+base$\rightarrow$+unlock+budget & 0 & 100 & +0.0000 & 0 & 0 & 1 \\
+base$\rightarrow$+unlock+budget & 1 & 100 & +0.0100 & 1 & 0 & 1 \\
+base$\rightarrow$+unlock+budget & 2 & 100 & +0.0300 & 3 & 0 & 0.25 \\
+\bottomrule
+\end{tabular}
+\caption{Seed-level paired diagnostics for the WebShop mechanism chain.}
+\label{tab:webshop_seed_mech}
+\end{table}
+
+\subsection{Trace-Level Acceptance Diagnostics (WebShop)}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Trace slice & routed & accept rate & acc $\Delta c$ & rej $\Delta c$ & acc best-score & top reject reason \\
+\midrule
+eval100 seed8 & 45 & 0.6667 & 0.0000 & 0.0000 & 126.23 & no\_action\_change (9) \\
+eval30 seed1 & 17 & 0.5294 & 0.0000 & 0.0000 & 149.00 & no\_action\_change (6) \\
+eval30 seed0 & 43 & 0.2093 & 0.0000 & $-$0.0015 & 39.44 & constraint\_progress (8) \\
+\bottomrule
+\end{tabular}
+\caption{Trace-level acceptance diagnostics. Confidence deltas are near zero for both accepted and rejected events; rejections are dominated by structural guard reasons.}
+\label{tab:webshop_trace}
+\end{table}
+
+\subsection{ScienceWorld Task-Level Effect Shape}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.6cm}cccc}
+\toprule
+Task (ScienceWorld) & $n$ & $\Delta$acc & $\Delta$score & $\Delta$calls \\
+\midrule
+inclined-plane-friction-named-surfaces & 63 & +0.0159 & +3.1746 & +0.1746 \\
+mendelian-genetics-unknown-plant & 15 & +0.0000 & +7.8000 & +1.2000 \\
+test-conductivity-of-unknown-substances & 24 & +0.0000 & +0.4167 & $-$0.7083 \\
+test-conductivity & 42 & +0.0000 & $-$0.3571 & $-$3.0476 \\
+power-component-renewable-vs-nonrenewable & 3 & +0.0000 & $-$1.6667 & $-$4.3333 \\
+\bottomrule
+\end{tabular}
+\caption{ScienceWorld task-level paired deltas (eval100, seeds012). Score movement is broader than binary success movement.}
+\label{tab:scienceworld_taskshape}
+\end{table}
+
+%% ====================================================================
+\section{Closed-Loop Governance}
+\label{app:closedloop}
+%% ====================================================================
+
+Under the two-stage boundary (fit-stage selection, frozen test evaluation), closed-loop governance remains net positive at the selected iterations.
+Here closed-loop governance means iterative retirement of harmful memory entries during fit only:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Dataset & Selected iteration & Test \acc & Test $\hm$ & Gap-close \\
+\midrule
+SVAMP & refined4 & 0.8033 & +38 & 0.7048 \\
+ASDiv & refined5 & 0.7850 & +6 & 0.0456 \\
+MultiArith & refined5 & 0.9037 & +14 & 0.4000 \\
+\bottomrule
+\end{tabular}
+\caption{Fit-selected closed-loop governance checkpoints (reasoning). Gap-close is fraction of baseline-to-oracle gap recovered.}
+\label{tab:closedloop}
+\end{table}
+
+SVAMP shows the strongest governance effect (70.5\% gap closure), while ASDiv improvement is modest (4.6\%), suggesting that retirement effectiveness depends on having clearly separable harmful entries.
+
+%% ====================================================================
+\section{Theoretical Notes}
+\label{app:theory}
+%% ====================================================================
+
+This section states what can be justified under explicit assumptions.
+It does not claim global optimality of \method{} in unconstrained environments.
+
+\paragraph{Setup.}
+At step $t$, let baseline utility be $u_t(a_t)$ and memory-conditioned utility be $u_t(a_t')$.
+Define gain $\Delta_t=u_t(a_t')-u_t(a_t)$ and incremental cost $k_t\ge 0$.
+The per-step objective is $\Delta_t-\lambda k_t$ with trade-off $\lambda\ge 0$.
+
+\paragraph{Proposition 1 (Threshold routing is Bayes-optimal under monotone gain score).}
+Assume a scalar score $z_t$ such that $g(z)=\mathbb{E}[\Delta_t-\lambda k_t\mid z_t=z]$ is non-increasing in $z$.
+Then the Bayes-optimal routing policy is a threshold:
+$\text{route}_t^\star=\mathbf{1}[z_t<\tau^\star]$ with $\tau^\star=\sup\{z:\ g(z)>0\}$.
+
+\textit{Proof sketch.}
+Routing is beneficial iff conditional net gain is positive.
+Monotonicity implies the positive-gain region is an interval in $z$, yielding a single-threshold boundary.
+
+\paragraph{Proposition 2 (Margin acceptance is optimal under calibrated gain proxy).}
+Assume accepted-action gain sign is determined by a calibrated proxy $\phi_t=\psi(c_t',c_t)$ with $\mathbb{E}[\Delta_t\mid \phi_t]$ non-decreasing.
+Then the optimal acceptance rule is a threshold in $\phi_t$.
+If $\psi(c_t',c_t)=c_t'-c_t$, this recovers the margin form $\mathbf{1}[c_t'\ge c_t+m^\star]$.
+In agent implementations, we use the stricter composite gate: margin plus structural guards.
+
+\textit{Proof sketch.}
+Same as Proposition~1 with $k_t=0$ at acceptance time and monotone conditional gain in $\phi_t$.
+
+\paragraph{Proposition 3 (UCB retirement controls harmful-entry retention).}
+For memory entry $e$, let iid gains $\{X_i^{(e)}\}_{i=1}^{n_e}\in[-1,1]$ have mean $\mu_e$.
+Define empirical mean $\hat\mu_e$ and confidence radius $r_e(\delta)=\sqrt{\frac{\log(2/\delta)}{2n_e}}$.
+Retire $e$ when $\hat\mu_e+r_e(\delta)<0$.
+Then with probability $\ge 1-\delta$, no entry with $\mu_e\ge 0$ is retired.
+
+\textit{Proof sketch.}
+Hoeffding's inequality~\citep{hoeffding1963probability} implies $\Pr(\mu_e>\hat\mu_e+r_e)\le \delta$.
+A non-harmful entry is falsely retired only on this tail event.
+
+\paragraph{Scope.}
+These propositions justify why route/accept/retire naturally take thresholded forms under mild assumptions.
+They do \emph{not} prove that any fixed threshold is universally optimal, which is why our protocol uses fit$\rightarrow$test selection.
+
+%% ====================================================================
+\section{Extended Reasoning Results}
+\label{app:reasoning_extended}
+%% ====================================================================
+
+\subsection{Full Strict Family}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Baseline & Rule & Exemplar & Cascade (r$\rightarrow$e) & Cascade (e$\rightarrow$r) & Dual \\
+\midrule
+SVAMP & 0.7400 & 0.7967 & 0.7783 & 0.7950 & 0.7850 & 0.8100 \\
+ASDiv & 0.7750 & 0.8067 & 0.8367 & 0.8183 & 0.8517 & 0.8400 \\
+MultiArith & 0.8778 & 0.8907 & 0.8500 & 0.8648 & 0.8630 & 0.8648 \\
+\bottomrule
+\end{tabular}
+\caption{Strict reasoning policy family means. Bank utility is dataset-dependent.}
+\label{tab:reasoning_family}
+\end{table}
+
+\subsection{Mixed-vs-Rule Boundary}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Dataset & Mixed$-$Rule $\Delta$acc & Mixed$-$Rule $\Delta$calls & Pairwise $p$ \\
+\midrule
+SVAMP & +0.0000 & +0.2367 & 1.0 \\
+ASDiv & +0.0033 & +0.1333 & 1.0 \\
+MultiArith & +0.0000 & +0.0800 & 1.0 \\
+\bottomrule
+\end{tabular}
+\caption{Mixed-vs-rule boundary case (eval100 seeds012). Adding mixed routing increases calls without quality gain.}
+\label{tab:mixed_boundary}
+\end{table}
+
+%% ====================================================================
+\section{Transfer to Structured API Test Generation}
+\label{app:api_transfer}
+%% ====================================================================
+
+We also ran a small transfer study in structured API test generation, where the model must produce specification-consistent test suites from OpenAPI-style descriptions under a frozen spec-driven scorer. All comparisons are paired, and dynamic results use leakage-free train/holdout separation.
+
+The two strongest results are summarized in Table~\ref{tab:api_transfer_appendix_compact}. First, static governance transfers cleanly: on a held-out API test set with a 35B model, both the baseline and compute-matched retry remain at 0.78 accuracy, while refined static memory improves accuracy to 0.80. Second, learned dynamic memory also transfers: with an 8B model, an offline learned frozen bank improves leakage-free held-out accuracy from 0.3333 to 0.5000. In both cases, retry remains flat, so the gain is not explained by simply decoding twice.
+
+We additionally tested more canonical self-updating shaping and larger-model variants. These are better viewed as diagnostics than as main transfer claims. On 8B, strict batch-level shaping successfully produced a stable library trajectory ($0 \rightarrow 4 \rightarrow 5 \rightarrow 5$), but its final replay did not beat the stronger one-shot frozen dynamic bank on the current holdout. On DeepSeek, the strongest observed API gain comes from a more manually constructed supplementary bank, while the canonical strict shaping learner produced non-zero advantage groups but no final library edits. This suggests that the structured API domain is a useful transfer test, but also a stricter setting for end-to-end experience shaping than the paper's main domains.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Setting & Model & Baseline & Retry & Governed memory \\
+\midrule
+Static transfer (held-out test) & 35B & 0.78 & 0.78 & 0.80 \\
+Dynamic frozen transfer (leakage-free holdout) & 8B & 0.3333 & 0.3333 & 0.5000 \\
+\bottomrule
+\end{tabular}
+\caption{Compact API transfer summary. Governed memory improves over both baseline and compute-matched retry in the two strongest transfer settings. More exploratory shaping diagnostics are described in the surrounding text rather than expanded into separate tables.}
+\label{tab:api_transfer_appendix_compact}
+\end{table}
+
+%% ====================================================================
+\section{Reproducibility}
+\label{app:reproducibility}
+%% ====================================================================
+
+\subsection{Reproducibility Summary}
+\begin{enumerate}[leftmargin=1.5em]
+\item Fixed model checkpoints and deterministic flags where supported.
+\item Paired evaluation with frozen index sets.
+\item Locked fit$\rightarrow$test threshold protocol.
+\item Full metric tuple (\acc, \score, \hm, \calls).
+\item Confidence intervals and paired tests for claim-critical lines.
+\item Separation of exploratory diagnostics from locked pooled claims.
+\end{enumerate}
+
+\subsection{Threats to Validity}
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Metric mismatch in long-horizon tasks.} Binary success can understate trajectory-level improvement.
+\item \textbf{Benchmark coupling.} Operating-point tuning remains benchmark-sensitive even under shared control surfaces.
+\item \textbf{Memory quality bottleneck.} Governance cannot create domain knowledge absent from memory.
+\item \textbf{Finite seeds.} Multi-seed pooling improves robustness but does not eliminate all sampling variance.
+\end{itemize}
+
+\subsection{Artifact Release}
+The supplemental reproduction bundle provides source files, generated tables, run commands, and derived run summaries.
+Benchmark environments, raw datasets, and model checkpoints should be obtained from their original sources subject to the asset notes in Section~\ref{subsec:asset_terms}.
+
+\subsection{Memory-Bank Provenance and Split Hygiene}
+Representative frozen bank manifests make the split boundary explicit:
+\begin{itemize}[leftmargin=1.5em]
+\item Reasoning exemplar banks are built from train/validation resources rather than test examples; representative manifests include \path{exp_lib_svamp_exemplars_train_L2000_seed0.json} and \path{exp_lib_multiarith_exemplars_train_L2000_seed0.json}.
+\item Reasoning rule banks use curated train-side rule libraries, for example \path{exp_lib_curated_schema_v1_diverse_refined5_trainp85_multiseed_relaxed.json}.
+\item The strict reasoning protocol fits margins on separate fit resources (SVAMP/MultiArith train-fit seed0; ASDiv validation-fit seed0) and then evaluates on frozen test seeds012.
+\item WebShop agent banks are frozen train-mix skill-slot libraries; representative released manifests use filenames of the form \path{exp_lib_webshop_skill_slot_*_trainmix_*_agentretire_*.json}. The pooled seeds678 extension explicitly kept bank content fixed and only added evaluation seeds.
+\item ScienceWorld manifests encode fit-time tuning separately from test evaluation via filenames containing \path{fitseed0}; no claim table performs test-time bank editing.
+\end{itemize}
+Across all settings, retrieval dedup and retirement/disable decisions are applied before frozen test evaluation; test-time runs do not add or relabel memory entries.
+
+\subsection{Compute-Proxy Coverage}
+Claim-critical comparisons use normalized calls/query as the fully archived cross-benchmark cost proxy.
+Token and wall-time logging exist for subsets of historical runs, but not with uniform enough coverage to support paper-wide claim tables.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm}>{\centering\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{4.5cm}}
+\toprule
+Quantity & Claim-critical? & Coverage & Where used \\
+\midrule
+Calls/query & Yes & All mainline runs & Main Tables~1--2; App.~D--E \\
+\shortstack[l]{Prompt/compl.\\toks.} & Auxiliary & Logged for subsets of runs & Runtime metadata and scaling studies \\
+Wall time & Auxiliary & Logged for subsets of runs & Benchmark summaries and run metadata \\
+GPU SKU / hardware-hours & No & Incomplete across historical runs & Runtime notes only \\
+\bottomrule
+\end{tabular}
+\caption{Compute quantities and archival coverage. The paper makes claim-critical cost comparisons only on quantities that are consistently archived across the corresponding runs.}
+\label{tab:compute_proxy_coverage}
+\end{table}
+
+\subsection{Checkpoints and Runtime Notes}
+\label{subsec:runtime_notes}
+All reported results are inference-only: \method{} changes prompts, gates, and memory-bank membership, but it does not update model parameters.
+The reasoning mainline uses Qwen3-0.6B, while the agent mainline uses Qwen3-8B; retrieval uses the all-MiniLM-L6-v2 sentence encoder.
+The same-checkpoint prompt-only follow-up reruns in Appendix~\ref{app:baselines} were executed in the \texttt{conda lean} environment on an NVIDIA A800-SXM4-80GB node, and their artifacts record the active library versions in metadata.
+Archived reasoning artifacts record CUDA placement for retrieval components (for example, \texttt{embedding\_device=cuda} and \texttt{reranker\_device=cuda} in locked runs), while the codebase also supports CPU fallback for embeddings on nodes where colocating embedding and LLM inference on GPU can cause OOM.
+For WebShop, the search backend required system Java~21 in our environment.
+The paper uses normalized calls/query as the claim-critical cost proxy across benchmarks; token counts and wall time are retained only as auxiliary metadata where archived.
+Exact GPU SKU and total hardware-hours were not consistently archived in artifact metadata, so we do not make claim-critical statements about absolute hardware consumption.
+
+\subsection{Assets, Licenses, and Usage Constraints}
+\label{subsec:asset_terms}
+Table~\ref{tab:asset_terms} summarizes the external assets used by the paper and the licensing or usage information we could recover from the original releases or archived local copies.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{6.1cm}}
+\toprule
+Asset & Role in paper & License / terms & Notes and source \\
+\midrule
+Qwen3-0.6B & Reasoning checkpoint & Apache-2.0 & Open-weight checkpoint used for reasoning experiments. Source/model card: \url{https://huggingface.co/Qwen/Qwen3-0.6B}. \\
+Qwen3-8B & Agent checkpoint & Apache-2.0 & Open-weight checkpoint used for WebShop and ScienceWorld. Source/model card: \url{https://huggingface.co/Qwen/Qwen3-8B}. \\
+all-MiniLM-L6-v2 & Retrieval encoder & Apache-2.0 & Sentence-transformer encoder used for memory retrieval. Source/model card: \url{https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2}. \\
+WebShop & Agent benchmark / environment & MIT for code release & We use the official benchmark environment and do not redistribute benchmark assets outside the original release. Source: \url{https://github.com/princeton-nlp/WebShop}. \\
+ScienceWorld & Agent benchmark / environment & MIT for code release & We use the official benchmark environment and its packaged science tasks for evaluation only. Source: \url{https://github.com/allenai/ScienceWorld}. \\
+ASDiv & Reasoning benchmark & CC BY-NC 4.0 on the public dataset card used in our stack & We use ASDiv as evaluation data only and do not redistribute modified copies. Source: \url{https://huggingface.co/datasets/EleutherAI/asdiv}. \\
+SVAMP & Reasoning benchmark & No explicit license file was archived with the local benchmark copy used here & We treat SVAMP as public benchmark data for research evaluation only and do not redistribute the dataset outside its original public release. \\
+MultiArith & Reasoning benchmark & No explicit license file was archived with the local benchmark copy used here & We treat MultiArith as public benchmark data for research evaluation only and do not redistribute the dataset outside its original public release. \\
+\bottomrule
+\end{tabular}
+\caption{External assets used in the paper, with recovered license or usage information.}
+\label{tab:asset_terms}
+\end{table}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\section*{NeurIPS Paper Checklist}
+This checklist is a submission-oriented summary aligned with the current NeurIPS-style paper checklist.
+Section references point to the main paper unless marked as supplement.
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=4pt]
+\item \textbf{Do the main claims reflect the paper's contributions and scope? Yes.}
+The abstract, introduction, results, and limitations state both the positive claims and the scope boundaries; see Abstract, Sections~1,~5,~7.
+
+\item \textbf{Are important limitations discussed? Yes.}
+See the main-paper limitations and societal-impact discussion, plus supplement Section~\ref{app:reproducibility}.
+
+\item \textbf{For theory results, are assumptions stated and proofs complete? No.}
+Assumptions are stated in supplement Appendix~\ref{app:theory}, but we provide proof sketches rather than full formal proofs.
+
+\item \textbf{For experiments, is reproducibility information provided? Yes.}
+See Section~4, supplement Appendices~\ref{app:protocol}, \ref{app:significance}, and \ref{app:reproducibility}.
+
+\item \textbf{Are code, data, and instructions available? Yes.}
+The submission bundle includes source files, generated tables, and reproduction notes; see supplement Appendix~\ref{app:reproducibility}.
+
+\item \textbf{Are experimental details sufficiently specified? Yes.}
+We specify datasets, checkpoints, pairing protocol, metrics, baselines, and threshold-lock procedure in Section~4 and the supplement.
+
+\item \textbf{Are error bars or other statistical uncertainty measures reported? Yes.}
+Claim-critical results include confidence intervals and paired tests; see Section~4 and supplement Appendix~\ref{app:significance}.
+
+\item \textbf{Are relevant compute details reported? No.}
+We now document the inference-only setting, checkpoints, runtime dependencies, and cost proxies in supplement Section~\ref{subsec:runtime_notes}, but exact GPU SKU and total hardware-hours were not consistently archived.
+
+\item \textbf{Does the paper account for research-code artifacts and code-of-ethics requirements? Yes.}
+We discuss deterministic evaluation boundaries, artifact packaging, and deployment limitations; see Section~4 and supplement Appendix~\ref{app:reproducibility}.
+
+\item \textbf{Are broader impacts or potential societal harms discussed? Yes.}
+See the main-paper societal-impact paragraph in Section~7.
+
+\item \textbf{If releasing models or systems, are safeguards discussed? Not applicable.}
+The paper does not release a new foundation model or deployable agent system.
+
+\item \textbf{If using existing assets, are licensing and usage constraints documented? Yes.}
+See supplement Section~\ref{subsec:asset_terms}, which lists model, retrieval, and benchmark assets together with recovered license or usage information.
+
+\item \textbf{If releasing new assets, are the risks and intended uses described? Not applicable.}
+We do not release new datasets, models, or synthetic assets as a core contribution.
+
+\item \textbf{If using crowdsourcing, are instructions and compensation reported? Not applicable.}
+No crowdsourcing was used.
+
+\item \textbf{If using human subjects, are consent and protections described? Not applicable.}
+No human-subject study was conducted.
+
+\item \textbf{If the work uses LLMs in a non-standard or central way, is that usage disclosed? Yes.}
+The evaluated checkpoints (Qwen3-0.6B for reasoning and Qwen3-8B for agents), the memory-governed inference protocol, and the role of the LLM in all reported results are described in Sections~1--5 and supplement Section~\ref{subsec:runtime_notes}.
+\end{enumerate}
+
+\end{document}

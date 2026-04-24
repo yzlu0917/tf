@@ -1,0 +1,39 @@
+{
+  "banks": [
+    {
+      "name": "rule_schema_refined4",
+      "kind": "rule",
+      "experiences_json": "artifacts/exp_lib_curated_schema_v1_diverse_refined4_trainp85_multiseed_dropE25E66.json",
+      "experience_limit": 200,
+      "retrieval_top_k": 5,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": false,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "retrieval_schema_filter": true,
+      "retrieval_schema_filter_mode": "loose",
+      "retrieval_schema_filter_min_token_len": 4,
+      "blacklist_json": null
+    },
+    {
+      "name": "exemplar_svamp_train",
+      "kind": "exemplar",
+      "experiences_json": "artifacts/exp_lib_svamp_exemplars_train_L2000_seed0.json",
+      "experience_limit": 700,
+      "retrieval_top_k": 1,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": false,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "retrieval_schema_filter": false,
+      "retrieval_schema_filter_mode": "off",
+      "retrieval_schema_filter_min_token_len": 4,
+      "blacklist_json": null
+    }
+  ]
+}
+

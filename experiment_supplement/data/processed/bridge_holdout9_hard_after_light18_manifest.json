@@ -1,0 +1,291 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_memory.jsonl",
+  "selection_policy": "hard bridge holdout; leakage-free; exclude listener endpoints; prefer PATCH/POST, request bodies, composition/security, more params/responses, and larger specs",
+  "method_quotas": {
+    "PATCH": 4,
+    "POST": 3,
+    "GET": 1,
+    "DELETE": 1
+  },
+  "availability": {
+    "PATCH": 7,
+    "POST": 3,
+    "GET": 6,
+    "DELETE": 5
+  },
+  "n_selected": 9,
+  "exclude_jsonl": [
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_light18.jsonl",
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_holdout6_after_light18.jsonl"
+  ],
+  "skipped": {
+    "excluded": 24,
+    "listener": 36,
+    "unknown_method": 0
+  },
+  "rows": [
+    {
+      "sample_id": "account_management:patch:5dd6d08c9d",
+      "method": "PATCH",
+      "path": "/partyAccount/{id}",
+      "spec_chars": 16597,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        4,
+        1,
+        1,
+        0,
+        1,
+        1,
+        6,
+        5,
+        16597
+      ]
+    },
+    {
+      "sample_id": "api_serviceordering:post:b5ce18aa5c",
+      "method": "POST",
+      "path": "/serviceOrder",
+      "spec_chars": 27073,
+      "has_request_body": true,
+      "response_count": 7,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": false,
+      "hardness_key": [
+        3,
+        1,
+        0,
+        0,
+        1,
+        0,
+        6,
+        4,
+        27073
+      ]
+    },
+    {
+      "sample_id": "customer_management:delete:0566adf3f5",
+      "method": "DELETE",
+      "path": "/customer/{id}",
+      "spec_chars": 11752,
+      "has_request_body": false,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        2,
+        0,
+        1,
+        0,
+        1,
+        1,
+        6,
+        3,
+        11752
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:get:1a4a91f2f0",
+      "method": "GET",
+      "path": "/productSpecification/{id}",
+      "spec_chars": 12814,
+      "has_request_body": false,
+      "response_count": 9,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        1,
+        6,
+        3,
+        12814
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:patch:af27da0613",
+      "method": "PATCH",
+      "path": "/category/{id}",
+      "spec_chars": 18921,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        4,
+        1,
+        1,
+        0,
+        1,
+        1,
+        6,
+        5,
+        18921
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:patch:df3dfd68e3",
+      "method": "PATCH",
+      "path": "/productOfferingPrice/{id}",
+      "spec_chars": 34264,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        4,
+        1,
+        1,
+        0,
+        1,
+        1,
+        6,
+        5,
+        34264
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:post:60264a928d",
+      "method": "POST",
+      "path": "/productSpecification",
+      "spec_chars": 26502,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value"
+      ],
+      "required_param_count": 0,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        3,
+        1,
+        1,
+        0,
+        0,
+        0,
+        6,
+        4,
+        26502
+      ]
+    },
+    {
+      "sample_id": "quote:post:e65ca37223",
+      "method": "POST",
+      "path": "/quote",
+      "spec_chars": 42073,
+      "has_request_body": true,
+      "response_count": 8,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": false,
+      "hardness_key": [
+        3,
+        1,
+        0,
+        0,
+        1,
+        0,
+        6,
+        4,
+        42073
+      ]
+    },
+    {
+      "sample_id": "service_inventory_management:patch:9f4840dbf5",
+      "method": "PATCH",
+      "path": "/service/{id}",
+      "spec_chars": 32222,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "hardness_key": [
+        4,
+        1,
+        1,
+        0,
+        1,
+        1,
+        6,
+        5,
+        32222
+      ]
+    }
+  ]
+}

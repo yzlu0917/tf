@@ -1,0 +1,272 @@
+% Chinese translation of main_body_new.tex
+\maketitle
+\begin{abstract}
+记忆增强使冻结的大语言模型（LLM）系统能够快速适应，但检索到的内容究竟是有帮助、无关，还是主动有害，取决于它是否在正确的上下文中被应用。
+我们将其视为一个 \emph{适用性治理} 问题：决定何时应查询记忆、何时由记忆条件化的第二遍推理覆盖基线输出，以及哪些记忆应在时间推移中继续保持活跃。
+我们提出 \method{}（Training-Free Applicability Governance），这是一个无训练的控制栈，由三个耦合组件构成：基于不确定性的路由、带回滚的受护接受，以及基于证据的记忆退役。
+在使用 Qwen3-0.6B 的 SVAMP 和 ASDiv 上，\method{} 相比无记忆基线分别将准确率提高了 +7.0 和 +7.7 个百分点；在 MultiArith 上则带来较小的 +1.3\,pp 提升，且配对检验不显著，而在相同锁定协议下计算量匹配的重试保持不变。
+在使用 Qwen3-8B 的 WebShop 上，\method{} 将准确率提高 +1.6\,pp，同时每个查询减少 0.75 次调用。在 ScienceWorld 上，效果主要体现在分数上：二元成功率几乎不变，但轨迹分数提高了 +1.06，同时每个查询少调用 0.91 次。
+固定预算检索在某些 WebShop 子集上可以获得更高的原始收益，但它也带来更多 hurt 个案，并且干预控制更弱。
+机制消融、配对干预诊断以及协议锁定的对照表明，\method{} 最好被理解为一种控制层贡献：它给出了一个受治理的 operating point，其最强收益来自决定记忆 \emph{何时} 应被应用，而不是单纯增加检索量。
+\end{abstract}
+%% ====================================================================
+\section{引言}
+\label{sec:intro}
+%% ====================================================================
+记忆增强的 LLM 管线通常被表述为一个检索问题：检索相关规则、示例或经验片段，将其注入上下文，然后解码第二遍输出。
+但许多实际失败发生在再往后的一步，即干预决策本身。
+检索到的内容在主题上可能相关，但在行为层面却可能被错误地施用于当前状态，从而降低答案质量，或在智能体场景中触发级联式轨迹失败。
+我们将这一研究不足的决策问题称为 \emph{适用性治理}：决定何时应查询检索到的记忆、何时它应覆盖基线动作，以及何时应让有害记忆退役。
+外部记忆之所以有吸引力，是因为它能够让冻结模型在推理时适应。MemGPT、CLIN 以及 ReAct 风格智能体等系统使用存储片段或经验轨迹，在无需再训练的情况下扩展推理与规划能力 \citep{packer2023memgpt,majumder2023clin,yao2023react}。但这些系统仍然需要做出一个决定：何时应信任检索到的信息。
+\paragraph{适用性治理的挑战。}
+多数既有工作关注的是“检索什么”这一问题，即更好的检索器、更相关的内容或更好的提示构造；但对同样重要的“是否应该应用检索内容”这一问题关注得少得多。
+不恰当的记忆应用不仅会降低性能，还会浪费资源；而在受约束的智能体设定中，它甚至可能把轨迹推入无法恢复的状态。
+现有缓解方案通常是阶段局部的，而不是面向治理的。简单地在每一步都应用记忆（如 ReAct 风格智能体）往往会放大错误并增加计算成本。固定预算检索在某些结构化场景中表现不错，但它会在没有显式接受/回滚控制的情况下直接提交被路由的干预，也几乎无法提供哪些记忆会持续造成伤害的证据。
+朴素缓解策略并不足够。
+计算量匹配的重试（不使用记忆、仅解码两次）在严格推理基准上带来零改进，因此收益不能被归因于“只是再解码一次”。
+始终注入检索记忆往往 \emph{有害}：在 SVAMP 上，always-inject 策略比单遍基线低 $-1.9$\,pp，同时调用成本翻倍。
+在协议锁定的推理设定下，计算量匹配的重试保持不变，而 always-inject 可能有害，这表明收益同时依赖记忆内容与适用性控制，而不只是为第二遍推理付出更多计算。
+我们提出 \method{}（Training-Free Applicability Governance），一个无训练的治理栈，包含三个互补的控制机制：
+(1)~\emph{基于不确定性的路由} 决定何时检索；
+(2)~\emph{带回滚的受护接受} 决定是否信任记忆条件化输出；
+(3)~\emph{基于证据的退役} 移除持续有害的记忆条目。
+这些控制机制被整合进一个统一的治理框架中，共享同一个由置信度驱动的接口，在无需参数更新的前提下提供可审计的决策轨迹。
+图~\ref{fig:method} 展示了决策流程。
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\input{figures/method_overview.tex}
+}
+\caption{\textbf{\method{} 决策流程。} 在每一步，系统都会解码基线动作并评估其置信度。低置信度步骤会被路由到记忆检索与第二遍解码。只有当第二遍输出同时通过置信度边际检查和结构性守卫时，它才会被接受；否则系统会回滚到基线动作。随着时间推移，持续有害的记忆条目会被退役。}
+\label{fig:method}
+\end{figure}
+\paragraph{贡献。}
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item 针对记忆增强推理中的 \emph{适用性治理} 给出问题表述：将路由、接受与退役视为相互关联的干预决策，而非彼此孤立的启发式。
+\item 提出一个无训练治理栈，将基于不确定性的路由、带回滚的受护接受和基于证据的退役耦合在一起。
+\item 为该设定提出一套协议锁定的证据标准：配对干预诊断、计算量匹配的对照、置信区间，以及在测试报告前冻结策略选择的 fit$\rightarrow$test 锁定。
+\item 在推理与智能体基准上提供跨领域证据，展示受治理的记忆使用何时有效、何时更简单的基线仍然强大，以及为什么适用性控制对于稳健 operating point 至关重要。
+\end{enumerate}
+\paragraph{范围。}
+这是一篇控制层论文，而不是检索改进论文。
+本文的新意在于将记忆适用性视为一个独立且需要治理的决策问题，并在锁定协议下对其进行评估，而不在于提出新的检索算法或优化技术。
+我们并不声称在所有无训练替代方案上都具有普遍优势；相反，我们面向的是在共享质量--成本--风险协议下可审计且稳健的 operating point。
+在某些高度结构化的场景中，更简单的策略（如固定预算检索）可能表现出更高的原始性能，但它们去除了 \method{} 的显式接受/回滚控制和基于证据的退役机制。
+我们的评估聚焦于共享协议下的质量--成本--风险权衡，为安全应用记忆增强提供一种系统化方法。
+%% ====================================================================
+\section{相关工作}
+\label{sec:related}
+%% ====================================================================
+\paragraph{选择性预测与弃权。}
+对不可靠预测进行保留的思想可以追溯到选择性分类~\citep{geifman2017selective}，随后被扩展到存在领域偏移的 NLP 场景~\citep{kamath2020selective}。
+近期工作考察了 LLM 是否能够自我评估其正确性~\citep{kadavath2022language,lin2022teaching,xiong2024can}，而语义不确定性则提供了互补信号~\citep{kuhn2023semantic}。
+温度缩放~\citep{guo2017calibration} 与 Platt scaling~\citep{platt1999probabilistic} 等校准技术与此相关；我们在补充材料中将后者作为诊断使用。
+\method{} 将选择性预测具体化为记忆增强管线内部的一个路由门控。
+\paragraph{检索增强生成与控制。}
+RAG~\citep{lewis2020retrieval} 和 REALM~\citep{guu2020realm} 奠定了“先检索、后生成”的范式。
+Self-RAG~\citep{asai2024selfrag} 通过学习反思 token 来决定何时检索会有帮助。
+CRAG~\citep{yan2024corrective} 对检索文档进行事后纠正，而 FLARE~\citep{jiang2023active} 则在低置信度 token 处触发检索。
+使用不确定性信号的自适应检索门控也已有探索~\citep{yao2025seakr}。
+我们的关注点不同：我们并非改进检索质量，而是治理检索到的记忆 \emph{是否} 以及 \emph{何时} 应覆盖基线动作，并且引入显式回滚与退役机制。
+\paragraph{记忆增强智能体。}
+Generative agents~\citep{park2023generative} 和 Voyager~\citep{wang2023voyager} 将记忆用于长时程规划。
+Reflexion~\citep{shinn2023reflexion} 存储语言化的自我批评；CLIN~\citep{majumder2023clin} 和 ExpeL~\citep{zhao2024expel} 则积累经验性知识。
+MemGPT~\citep{packer2023memgpt} 引入了类似操作系统的记忆管理。
+综述工作~\citep{zhang2024survey,sumers2024cognitive} 则从认知架构维度对这些方法加以组织。
+这些系统主要关注记住 \emph{什么}；\method{} 则通过治理存储知识 \emph{何时} 被应用来与其互补。
+\paragraph{提示优化。}
+DSPy~\citep{khattab2023dspy}、APE~\citep{zhou2023large} 和 OPRO~\citep{yang2024large} 借助 LLM 反馈来优化提示或管线模块。
+Chain-of-thought~\citep{wei2022chain} 与 self-consistency~\citep{wang2023selfconsistency} 则在无需检索的情况下提升推理能力。
+这些方法与 \method{} 是互补的：提示优化提升记忆内容质量，而 \method{} 决定这些内容何时被应用。
+\paragraph{记忆治理与风险控制。}
+尽管多数既有工作聚焦于提升记忆质量，但对适用性作为一个独立干预控制问题的关注要少得多。部分控制思路出现在基于不确定性触发的检索 \citep{jiang2023active,yao2025seakr}、纠错式检索 \citep{yan2024corrective} 以及验证风格模块 \citep{shi2023replug} 中。然而，这些方法通常都是阶段局部的。\method{} 则将适用性视为一个闭环决策问题，并在单一的无训练治理栈中耦合路由、接受与退役。
+%% ====================================================================
+\section{方法}
+\label{sec:method}
+%% ====================================================================
+\paragraph{问题表述。}
+在步骤~$t$，基线策略提出动作~$a_t$，其置信度为~$c_t$。
+若触发检索，则由记忆条件化的第二遍推理提出~$a_t'$，其置信度为~$c_t'$。
+我们在无训练约束下优化质量--成本权衡：
+\begin{equation}
+\max_{\pi\in\Pi_{\text{tf}}} \;\mathbb{E}[Q(\pi)] - \lambda\,\mathbb{E}[C(\pi)],
+\label{eq:objective}
+\end{equation}
+其中 $Q$ 表示任务质量，$C$ 表示每个查询的调用次数，$\Pi_{\text{tf}}$ 禁止参数更新。
+\subsection{控制 1：基于不确定性的路由}
+只有当基线置信度低于阈值时，才路由到记忆检索：
+\begin{equation}
+\text{route}_t = \mathbf{1}[c_t < \tau].
+\label{eq:route}
+\end{equation}
+当基线已经足够自信时，这会抑制不必要的第二遍推理，从而直接降低~$C$。
+我们在步级别应用路由。对于推理任务，路由基于解码答案的置信度；对于智能体，路由基于步级动作置信度。阈值 $\tau$ 在 fit/dev 数据上选取，并在测试前冻结。
+\subsection{控制 2：带回滚的受护接受}
+第二遍解码之后，接受同时要求置信度提升和结构兼容性：
+\begin{equation}
+\text{accept}_t = \mathbf{1}[c_t' \ge c_t + m]\cdot \mathbf{1}[g_t=1],
+\label{eq:accept}
+\end{equation}
+其中 $m$ 是置信度边际，$g_t$ 是一个确定性的守卫合取。
+如果被拒绝，系统会回滚到~$a_t$。
+这种双因素接受设计对实际部署至关重要：在我们的早期实验中，仅靠置信度边际并不足够，尤其是在智能体场景中，跨提示的置信度比较可能具有误导性。对于推理任务，守卫会验证答案格式的一致性；对于智能体，它们会检查动作有效性、约束推进情况以及技能契约遵循。补充材料中的轨迹诊断显示，许多被拒绝的智能体干预是因为“动作没有变化”或“没有可测进展”等结构性原因而被拦截，这说明仅靠置信度并不是足够的安全层。
+\subsection{控制 3：基于证据的退役}
+记忆条目会在多次评估中累积配对效用证据。
+当某个条目的平均效用上置信界低于零时，它就会被退役；这遵循带 Hoeffding 半径的 UCB 风格规则~\citep{auer2002finite,hoeffding1963probability}。
+这会改变记忆策略状态，而无需模型更新。
+退役为更新活动记忆库提供了一种无训练方式，使系统能够利用累积证据判断哪些条目反复带来帮助，哪些条目反复造成伤害。
+\subsection{预算约束}
+对于智能体，每个 episode 的路由预算上限和冷却期会直接限制~$C$。
+预算控制与路由是互补的：阈值决定 \emph{哪些} 步骤有资格被服务，而预算决定每个 episode 中 \emph{有多少} 步骤真正会被服务。
+这可以防止在长时程场景中过度检索，因为在这些场景中，不受控制的记忆使用会提高成本，却未必带来成比例的效用。
+\paragraph{决策理论说明。}
+在单调条件收益假设下，每一种控制都可化简为阈值策略（置信度空间中的路由、边际空间中的接受，以及通过置信界实现的退役）。
+形式化陈述见补充材料（附录~G）；此处我们只说明，式~\ref{eq:route}--\ref{eq:accept} 中的操作形式与这些假设下的贝叶斯最优决策是一致的。
+%% ====================================================================
+\section{实验设置}
+\label{sec:setup}
+%% ====================================================================
+\paragraph{基准。}
+\emph{推理：} SVAMP~\citep{patel2021svamp}、ASDiv~\citep{miao2020asdiv} 和 MultiArith~\citep{roy2015multiarith}，它们都是在严格 fit$\rightarrow$test 协议下使用 Qwen3-0.6B~\citep{yang2025qwen3} 的数学文字题数据集。
+\emph{智能体：} WebShop~\citep{yao2022webshop}（合并 $n\!=\!900$，3 个种子）和 ScienceWorld~\citep{wang2022scienceworld}（合并 $n\!=\!600$，3 个种子），二者都使用 Qwen3-8B~\citep{yang2025qwen3}。
+\paragraph{记忆库构建。}
+对于推理任务，记忆库包含规则（一般数学原则，每个数据集 $n=50$）和示例（带注释的问题-解答对，每个数据集 $n=100$）。对于智能体，记忆条目由错误恢复提示和解法片段组成（WebShop 为 $n=200$，ScienceWorld 为 $n=150$）。记忆库仅由训练侧或 fit 侧资源构建，并在测试评估前冻结；具有代表性的 manifest 名称和数据划分卫生说明见补充材料（附录~A 和附录~H）。检索时，我们使用 all-MiniLM-L6-v2 嵌入，并设置相似度阈值（推理任务 $>0.6$，智能体任务 $>0.7$）。
+\paragraph{置信度实例化。}
+对于推理任务，置信度定义为解码答案的平均 token 对数概率（\texttt{answer\_logprob\_mean}）。
+对于智能体，步级置信度定义为生成动作文本的平均 token 对数概率。
+我们将置信度作为门控信号，而不是校准后的概率；关于扫参与校准诊断，见补充材料（附录~B）。
+\paragraph{评估协议。}
+所有比较都在相同样本或目标索引上进行 \emph{配对}。阈值、边际、预算、策略族选择以及保留的治理迭代均在 fit/dev 划分上选取，并在测试报告前 \emph{冻结}（两阶段治理边界）。治理更新（退役）只允许在 fit 阶段进行。我们报告多种子合并结果，包括效应量、95\% bootstrap 置信区间，以及 McNemar 配对检验。对主张关键的成本比较使用归一化后的 calls/query；token 数和 wall-time 元数据仅在归档覆盖充分时报告，详见补充材料（附录~H）。
+\paragraph{指标。}
+我们报告两类指标：
+(1) \textbf{性能指标}：准确率增益（$\Delta$acc）、分数增益（$\Delta$score）、调用减少量（$\Delta$calls）以及 Help--Hurt 计数。Help = 基线失败、策略成功；Hurt = 基线成功、策略失败。
+(2) \textbf{干预诊断}：每个查询的路由步数、每个查询的接受步数、每个查询的无效步数，以及智能体的轨迹级拒绝原因。这些诊断量化了路由发生在何处，以及守卫如何过滤候选动作。
+\paragraph{基线。}
+(1)~\textbf{无记忆基线}：单遍解码。
+(2)~\textbf{重试}：计算量匹配但不使用记忆的第二遍推理。
+(3)~\textbf{固定预算检索}：每个 episode 最多检索 $k\!=\!2$ 次，无守卫/退役。
+(4)~\textbf{始终检索}：每一步都检索且不回滚（类似 ReAct）。
+我们还报告了针对 Qwen3-0.6B 推理 checkpoint 的同一 checkpoint 无记忆后续诊断（reflection、self-consistency 和 lightweight verification）。由于这些重跑是在当前代码快照下后加的，因此我们将其视为补充诊断，而不是对主张至关重要的主要基线。
+%% ====================================================================
+\section{结果}
+\label{sec:results}
+%% ====================================================================
+\subsection{推理结果}
+\label{sec:results_reasoning}
+表~\ref{tab:reasoning_main} 表明，\method{} 在 SVAMP 和 ASDiv 上带来了显著的准确率提升，在 MultiArith 上则只有较小且不显著的增益，而重试在三个数据集上都基本持平。
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+数据集 & 基线 & 重试 & \method{} & Oracle & $\Delta$acc & $p$ \\
+\midrule
+SVAMP   & 74.0 & 74.0 & 81.0 & 84.5 & +7.0 \tiny{[+4.3, +9.8]} & $9.7{\times}10^{-7}$ \\
+ASDiv   & 77.5 & 77.5 & 85.2 & 87.0 & +7.7 \tiny{[+5.5, +10.0]} & $3.8{\times}10^{-11}$ \\
+MultiArith & 87.8 & 88.0 & 89.1 & 92.8 & +1.3 \tiny{[$-$0.2, +2.8]} & 0.143 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{推理结果}（多种子均值，\%）。\method{} 一列展示每个数据集在 fit 上选出的策略（SVAMP 为 TAG-dual，ASDiv 为 TAG-cascade，MultiArith 为 TAG-rule）。Oracle 是仅接受经验上有帮助干预时得到的配对上界。$\Delta$acc 相对基线计算，括号中给出 95\% CI；$p$ 为 McNemar 检验。Retry 为计算量匹配的对照（两遍推理，无记忆）。完整策略族与显著性台账见附录。}
+\label{tab:reasoning_main}
+\end{table}
+协议锁定的无记忆对照排除了纯计算解释：重试在三个数据集上都保持不变，而在 SVAMP 上，一个 always-inject 的双遍策略在调用成本翻倍的同时反而低于基线（补充材料附录~D）。同一 checkpoint 的纯提示重跑结果则较为混合：它们在 SVAMP 和 ASDiv 上都低于 fit 选出的 \method{} 策略，而只在接近天花板的 MultiArith 上大致打平。因此，我们反驳“只是多算一次”的核心依据是平坦的重试对照加上有害的 always-inject 策略，而不是笼统声称所有纯提示第二遍推理都会失败。
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\linewidth]{svamp_pareto.png}
+\caption{\textbf{SVAMP 准确率--成本 Pareto 前沿}（seeds 0/1/2）。每个点代表一个策略变体。\method{} 策略（实心标记）占据左上区域：相较于 always-inject 或不受控检索，它们以更低调用成本获得更高准确率。}
+\label{fig:pareto}
+\end{figure}
+图~\ref{fig:pareto} 展示了 SVAMP 上的准确率--成本 Pareto 前沿：相较于 always-inject 和不受控检索变体，\method{} 策略稳定占据左上方（更高准确率、更低成本）。
+\subsection{智能体结果}
+\label{sec:results_agents}
+表~\ref{tab:agent_main} 给出了 WebShop 和 ScienceWorld 上合并后的配对结果。
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+基准 & $n$ & $\Delta$acc & Help/Hurt & $\Delta$score & $\Delta$calls \\
+\midrule
+WebShop      & 900 & +1.6\,pp & 20/6 & +0.37 & $-$0.75 \\
+ScienceWorld & 600 & +0.2\,pp & 1/0  & +1.06 & $-$0.91 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{智能体主结果}（配对，跨 3 个种子合并）。\method{} 相对于无记忆基线。WebShop 的 $\Delta$acc CI$_{95}$ 为 $[+0.4, +2.7]$\,pp，McNemar $p=9.8{\times}10^{-4}$。ScienceWorld 的改进主要体现在分数上；$\Delta$score CI$_{95}$ 为 $[+0.02, +2.26]$。}
+\label{tab:agent_main}
+\end{table}
+WebShop 同时表现出质量提升与成本下降，在合并评估中即便存在非零 hurt，净 help 仍为正。
+ScienceWorld 的改进则主要体现在分数上：二元成功率几乎不变（$+0.2$\,pp），但轨迹质量显著提升（$\Delta$score$=+1.06$），这与长时程场景的典型现象一致，即轨迹改善往往早于二元成功翻转。
+\paragraph{机制消融（WebShop）。}
+表~\ref{tab:webshop_mech} 在一个 $n\!=\!300$ 的切片上分离了两种控制效应。
+从 \method{}-base 出发，解锁 rule-path applicability（+ unlock）能够捕获更多 help。
+加入每个 episode 的路由预算上限（+ budget）则在保持准确率增益的同时减少调用。
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+策略 & acc & $\Delta$acc & Help/Hurt & $\Delta$calls & Routed/Q \\
+\midrule
+\method{}-base   & 7.0\% & ---    & ---  & ---     & 0.85 \\
++ unlock         & 8.0\% & +1.0\,pp & 3/0  & +0.23   & 0.85 \\
++ unlock + budget & 8.3\% & +1.3\,pp & 4/0  & +0.13   & 0.66 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{WebShop 机制消融}（$n\!=\!300$，seeds 6/7/8）。所有增量都相对于 \method{}-base 计算。Unlock 激活 rule-path routing；budget 加入每个 episode 的上限。Budget 在保持非负质量增量的同时将路由步数减少了 22\%。完整的 + budget 相对 base 的结果：CI$_{95}$ 为 $[+0.3, +2.7]$\,pp。}
+\label{tab:webshop_mech}
+\end{table}
+\paragraph{强基线：固定预算检索。}
+\method{} 基于不确定性的门控路由有一个自然的简单替代方案，即固定预算策略：只要还能检索，就持续检索，直到每个 episode 的上限 $k\!=\!2$ 被耗尽，并且不设置接受守卫或退役。在 WebShop seeds678 切片（$n\!=\!300$）上，这个基线在原始质量和成本上都强于 \method{}（相对基线的准确率提升为 +5.3\,pp，而 \method{} 为 +1.3\,pp；见补充材料附录~D），这说明 \method{} 并不是在所有质量轴上都最优的点。但固定预算在该切片上也带来了更多 hurt 个案（5 对 2），因为所有被路由的第二遍推理都会被直接提交，没有接受/回滚过滤。因此，我们将 \method{} 定位为一个受治理的 operating point：它以牺牲部分上行空间为代价，换取更低的伤害暴露和明确的决策轨迹。在 ScienceWorld 上，同样的固定预算策略并未改善相对基线的二元成功率，而且相较于 \method{} 的表现更为混合（补充材料附录~D）。
+%% ====================================================================
+\section{分析}
+\label{sec:analysis}
+%% ====================================================================
+\subsection{为什么置信度路由有效}
+图~\ref{fig:conf_bins} 展示了三个推理数据集上的按置信度分桶准确率。
+低置信度分桶中，基线与记忆增强策略之间的准确率差距最大，这证实了当模型不确定时，把步骤路由到记忆最有价值。
+高置信度分桶则呈现接近于零或为负的记忆效应，从而验证了路由阈值的合理性。
+收益集中在最低置信度分桶，并随着基线置信度上升而减弱。这一模式解释了为什么稀疏阈值路由能跨数据集工作，也解释了为何最佳 operating point 会依赖数据集本身。
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.32\linewidth}
+\includegraphics[width=\linewidth]{conf_bins_svamp.png}
+\caption{SVAMP}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\includegraphics[width=\linewidth]{conf_bins_asdiv.png}
+\caption{ASDiv}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\includegraphics[width=\linewidth]{conf_bins_multiarith.png}
+\caption{MultiArith}
+\end{subfigure}
+\caption{\textbf{按置信度分桶的准确率}，比较基线（蓝）与记忆增强策略（橙）。记忆带来的增益集中在低置信度分桶中，这支持了基于不确定性的路由。高置信度分桶则几乎没有或呈现负向的记忆效应。}
+\label{fig:conf_bins}
+\end{figure}
+\subsection{接受守卫与置信度边际}
+在智能体场景中，接受并不是由原始置信度差异驱动的。来自 WebShop 的轨迹级诊断显示，被接受和被拒绝事件的平均置信度增量几乎相同（$\approx 0.0$），而拒绝主要由结构性守卫原因主导（例如动作没有变化、约束推进打平）。这表明，式~\ref{eq:accept} 中的守卫合取，而不是单独的置信度边际，才是智能体接受阶段的主要安全层。
+当我们消融守卫谓词、转而更依赖单独的置信度边际时，接受率虽然上升，但任务结果在 WebShop 研究中反而变差。这说明结构性守卫充当了关键的质量过滤器，能够拒绝那些表面上看似合理、但最终有害的记忆应用。
+\subsection{治理闭环}
+在推理任务上通过 fit 选出的治理轨迹中，退役有害条目在 SVAMP 上最为有效：被选中的 checkpoint 缩小了 70.5\% 的基线到 Oracle 准确率差距。治理仅在 fit 阶段运行，并在测试前冻结，从而保持协议完整性。
+记忆退役的效果在不同数据集之间差异显著。SVAMP 的提升较大，而 ASDiv 的改善要温和得多，这表明当有害条目与有益条目更容易被区分时，退役会更有效。
+\subsection{边界情形}
+MultiArith 显示出正向但边际的增益（$p\!=\!0.143$），这与其接近天花板的基线（87.8\%）一致；在这种情况下，记忆干预的提升空间有限。智能体的绝对性能仍然较低（WebShop 成功率约为 8\%），这反映了使用 Qwen3-8B 时任务本身的难度；\method{} 改善的是 \emph{相对} operating point，而不是实现很高的绝对性能。
+这些情形揭示了两个边界。第一，当基线之上仍有明显提升空间时，治理最有帮助；接近天花板的任务天然可干预空间更小。第二，治理无法弥补薄弱的记忆内容或薄弱的基线策略，因此该方法应被视为控制层，而不是更好记忆或更强模型的替代品。
+%% ====================================================================
+\section{结论}
+\label{sec:conclusion}
+%% ====================================================================
+我们提出了 \method{}，即一种关于记忆适用性治理的无训练表述，以及一套控制栈，用于治理何时检索记忆、是否接受记忆，以及哪些条目应被退役。
+在推理与智能体基准上，\method{} 在不更新模型参数的前提下改善了质量--成本--风险 operating point，而且最清晰的收益出现在存在适用性控制与预算约束时，而不是单纯来自更大的原始检索量。
+\paragraph{局限性。}
+我们评估了两个固定的开放权重 Qwen checkpoint（推理使用 Qwen3-0.6B，智能体使用 Qwen3-8B），但尚未测试更广泛的跨模型泛化能力。
+推理评估仅限于数学文字题。
+智能体的绝对性能仍然较低，而且 operating point 需要针对每个基准单独调参。
+治理能够抑制有害干预，但无法弥补从根本上薄弱的记忆内容。
+\paragraph{潜在社会影响。}
+\method{} 旨在作为一种更安全使用记忆的控制层，而不是部署安全性的认证。
+同样那些在良性场景中降低有害记忆应用的机制，也可能让强能力智能体在误用相关领域中变得更可靠，因此，这些基准收益不应被解读为高风险部署已经准备就绪的证据。
+\paragraph{未来工作。}
+未来方向包括跨模型验证、扩展到非数学推理和更丰富的智能体环境，以及与能够提升 \method{} 所治理内容质量的记忆内容生成方法进行集成。
+\bibliographystyle{plainnat}
+\bibliography{references}

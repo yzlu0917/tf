@@ -1,0 +1,482 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_memory.jsonl",
+  "selection_policy": "targeted bridge train slice; exclude listener endpoints; prefer PATCH/POST, path/body-heavy, boundary/invalid/not-found-rich specs",
+  "method_quotas": {
+    "POST": 6,
+    "PATCH": 3,
+    "DELETE": 3,
+    "GET": 2
+  },
+  "availability": {
+    "POST": 6,
+    "PATCH": 3,
+    "DELETE": 10,
+    "GET": 11
+  },
+  "n_selected": 14,
+  "exclude_jsonl": [
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_holdout9_hard_after_light18.jsonl",
+    "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_holdout6_after_light18.jsonl"
+  ],
+  "skipped": {
+    "excluded": 15,
+    "listener": 36,
+    "unknown_method": 0
+  },
+  "rows": [
+    {
+      "sample_id": "account_management:delete:17954bb578",
+      "method": "DELETE",
+      "path": "/financialAccount/{id}",
+      "spec_chars": 9305,
+      "has_request_body": false,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        3,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        6,
+        3,
+        9305
+      ]
+    },
+    {
+      "sample_id": "account_management:delete:746ae10469",
+      "method": "DELETE",
+      "path": "/billingCycleSpecification/{id}",
+      "spec_chars": 9350,
+      "has_request_body": false,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        3,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        6,
+        3,
+        9350
+      ]
+    },
+    {
+      "sample_id": "account_management:get:24649e8624",
+      "method": "GET",
+      "path": "/financialAccount/{id}",
+      "spec_chars": 9096,
+      "has_request_body": false,
+      "response_count": 9,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        6,
+        3,
+        9096
+      ]
+    },
+    {
+      "sample_id": "account_management:patch:88fd4303dc",
+      "method": "PATCH",
+      "path": "/financialAccount/{id}",
+      "spec_chars": 14848,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        5,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        6,
+        5,
+        14848
+      ]
+    },
+    {
+      "sample_id": "account_management:patch:a824e1281c",
+      "method": "PATCH",
+      "path": "/billPresentationMedia/{id}",
+      "spec_chars": 14905,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        5,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        6,
+        5,
+        14905
+      ]
+    },
+    {
+      "sample_id": "account_management:post:6c6e2bf059",
+      "method": "POST",
+      "path": "/billingCycleSpecification",
+      "spec_chars": 13790,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ],
+      "required_param_count": 0,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        4,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        6,
+        3,
+        13790
+      ]
+    },
+    {
+      "sample_id": "account_management:post:8fef69d64e",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2410,
+      "has_request_body": true,
+      "response_count": 2,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ],
+      "required_param_count": 0,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        4,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        3,
+        2410
+      ]
+    },
+    {
+      "sample_id": "customer_management:patch:54b5d0d52e",
+      "method": "PATCH",
+      "path": "/customer/{id}",
+      "spec_chars": 15197,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "boundary_value",
+        "invalid_value",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        5,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        6,
+        5,
+        15197
+      ]
+    },
+    {
+      "sample_id": "customer_management:post:2e7d663310",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2989,
+      "has_request_body": true,
+      "response_count": 2,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ],
+      "required_param_count": 0,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        4,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        3,
+        2989
+      ]
+    },
+    {
+      "sample_id": "customer_management:post:8b1503abae",
+      "method": "POST",
+      "path": "/customer",
+      "spec_chars": 13365,
+      "has_request_body": true,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ],
+      "required_param_count": 0,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        4,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        6,
+        3,
+        13365
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:delete:f7b9c055a7",
+      "method": "DELETE",
+      "path": "/productOffering/{id}",
+      "spec_chars": 9316,
+      "has_request_body": false,
+      "response_count": 11,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        3,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        6,
+        3,
+        9316
+      ]
+    },
+    {
+      "sample_id": "productordering:get:552ebc7c47",
+      "method": "GET",
+      "path": "/productOrder/{id}",
+      "spec_chars": 12532,
+      "has_request_body": false,
+      "response_count": 9,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 1,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        6,
+        3,
+        12532
+      ]
+    },
+    {
+      "sample_id": "productordering:post:dc70a18d6b",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2404,
+      "has_request_body": true,
+      "response_count": 2,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ],
+      "required_param_count": 0,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": true,
+      "targeted_key": [
+        4,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        2,
+        3,
+        2404
+      ]
+    },
+    {
+      "sample_id": "quote:post:ed77f5e6e1",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 10003,
+      "has_request_body": true,
+      "response_count": 8,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ],
+      "required_param_count": 1,
+      "path_required_count": 0,
+      "has_security": false,
+      "has_composition": false,
+      "targeted_key": [
+        4,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        6,
+        3,
+        10003
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E3",
+    "experience": "Decompose the problem only when one intermediate quantity must be computed and then reused in a later arithmetic step.",
+    "when": [
+      "an intermediate result is required for a later computation",
+      "the story changes a quantity across multiple stages",
+      "distance, count, or amount must be updated step by step"
+    ],
+    "when_not": [
+      "a single equal-sharing division solves the problem",
+      "one subtraction from a known total is enough",
+      "the answer comes from one direct price or remainder operation"
+    ],
+    "tags": [
+      "intermediate-reuse",
+      "multi-stage",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E23",
+    "experience": "Break down a problem into steps only when at least two dependent operations are needed and the first result constrains the second.",
+    "when": [
+      "two dependent arithmetic operations are required",
+      "the first computed value must be reused",
+      "comparison or combination happens after an intermediate computation"
+    ],
+    "when_not": [
+      "single equal-share division",
+      "one direct leftover calculation",
+      "one-step cost, discount, or unit-price question"
+    ],
+    "tags": [
+      "dependent-steps",
+      "intermediate-reuse",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E42",
+    "experience": "Divide a known total equally only when the question explicitly asks for the same share for each person or group.",
+    "when": [
+      "a total amount is already known",
+      "the same share per person or group is requested",
+      "equal distribution is the final target quantity"
+    ],
+    "when_not": [
+      "leftover after distribution matters",
+      "rate, ratio, or unit-price reasoning is needed",
+      "the groups do not receive equal shares"
+    ],
+    "tags": [
+      "equal-share-final-target",
+      "division",
+      "repair"
+    ]
+  }
+]

@@ -1,0 +1,73 @@
+% TAG Method Overview
+% Include via \input{figures/method_overview.tex}
+\begin{tikzpicture}[
+  x=1cm,
+  y=1cm,
+  every node/.style={font=\small},
+  flowbox/.style={
+    draw,
+    rounded corners=2pt,
+    thick,
+    align=center,
+    minimum height=1.05cm,
+    inner sep=2pt
+  },
+  decision/.style={
+    draw,
+    diamond,
+    aspect=1.9,
+    thick,
+    align=center,
+    inner sep=1.5pt,
+    minimum width=1.95cm,
+    minimum height=1.05cm
+  },
+  arrow/.style={-{Stealth[length=4pt]}, thick},
+  feedback/.style={-{Stealth[length=4pt]}, thick, dashed, black!60},
+  ctrl/.style={font=\small, text=black!65}
+]
+
+% Main row
+\node[flowbox, fill=gray!12, minimum width=1.95cm] (input) at (0.0,0.0) {Input\\$x_t$};
+\node[flowbox, fill=blue!10, minimum width=2.0cm] (baseline) at (2.75,0.0) {Baseline\\decode};
+\node[align=center] (baseout) at (5.05,0.0) {$a_t$\\[1pt]$c_t$};
+\node[decision, fill=yellow!15] (route) at (7.15,0.0) {$c_t < \tau$};
+
+% Upper / lower branches from route
+\node[flowbox, fill=green!14, minimum width=1.95cm] (emitbase) at (7.15,-2.0) {Emit\\$a_t$};
+\node[flowbox, fill=orange!18, minimum width=1.95cm] (bank) at (7.15,2.0) {Memory\\bank};
+
+% Retrieval branch
+\node[flowbox, fill=blue!10, minimum width=2.25cm] (second) at (10.1,2.0) {Second-pass\\decode};
+\node[align=center] (secondout) at (12.45,2.0) {$a_t'$\\[1pt]$c_t'$};
+\node[decision, fill=yellow!15] (accept) at (14.65,2.0) {Accept};
+
+% Acceptance outcomes
+\node[flowbox, fill=green!14, minimum width=1.95cm] (emitmem) at (14.65,-2.2) {Emit\\$a_t'$};
+\node[flowbox, fill=red!10, minimum width=1.95cm] (rollback) at (14.65,4.3) {Rollback\\to $a_t$};
+\node[flowbox, fill=red!8!pink, minimum width=2.85cm, minimum height=1.4cm] (retire) at (10.1,4.3) {Evidence-based\\memory retirement};
+
+% Flow arrows
+\draw[arrow] (input) -- (baseline);
+\draw[arrow] (baseline) -- (baseout);
+\draw[arrow] (baseout) -- (route);
+
+\draw[arrow] (route) -- node[right, ctrl] {no} (emitbase);
+\draw[arrow] (route) -- node[right, ctrl] {yes} (bank);
+
+\draw[arrow] (bank) -- (second);
+\draw[arrow] (second) -- (secondout);
+\draw[arrow] (secondout) -- (accept);
+
+\draw[arrow] (accept) -- node[right, ctrl] {$c_t' \ge c_t + m$} (emitmem);
+\draw[arrow] (accept) -- node[right, ctrl] {reject} (rollback);
+
+% Governance loop
+\draw[feedback] (rollback) -- (retire);
+\draw[feedback] (retire.west) -- ++(-1.35,0) |- ([yshift=0.08cm]bank.south);
+
+% Control labels
+\node[ctrl] at (7.15,-3.0) {\textbf{Control 1}: Routing};
+\node[ctrl] at (14.65,0.55) {\textbf{Control 2}: Acceptance};
+\node[ctrl] at (10.1,5.45) {\textbf{Control 3}: Governance};
+\end{tikzpicture}

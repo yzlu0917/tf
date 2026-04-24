@@ -1,0 +1,78 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_light12.jsonl",
+  "selection_policy": "bridge dynamic probe subset: 2 DELETE + 2 GET + 2 POST from bridge_train_light12, excluding the heaviest operations to improve first 35B group-advantage probe throughput",
+  "n_selected": 6,
+  "rows": [
+    {
+      "sample_id": "account_management:get:1898b738ff",
+      "method": "GET",
+      "path": "/billFormat/{id}",
+      "spec_chars": 9084,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "customer_management:post:2e7d663310",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2989,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "party_management:get:5ea452af7f",
+      "method": "GET",
+      "path": "/organization",
+      "spec_chars": 9048,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "pagination"
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:delete:c7251a50a4",
+      "method": "DELETE",
+      "path": "/hub/{id}",
+      "spec_chars": 1455,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "productordering:post:dc70a18d6b",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2404,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "service_inventory_management:delete:f9a4591641",
+      "method": "DELETE",
+      "path": "/hub/{id}",
+      "spec_chars": 1459,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    }
+  ]
+}

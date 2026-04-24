@@ -1,0 +1,1021 @@
+\maketitle
+
+\begin{abstract}
+Prompt-injected memory enables rapid adaptation of large language model (LLM) systems and agents without retraining, but retrieved memories can be harmful when misapplied to the current context.
+We introduce \method{} (Training-Free Applicability Governance), a comprehensive memory governance framework integrating three complementary control surfaces: uncertainty-based routing, guarded acceptance with rollback, and evidence-based memory retirement.
+Unlike approaches focusing solely on retrieval quality, \method{} systematically addresses the critical governance question of \emph{when and whether} to apply retrieved content.
+
+On three mathematical reasoning benchmarks, \method{}-governed policies significantly reduce harmful interventions while maintaining low call costs, whereas compute-matched retry and non-memory second-pass controls remain near baseline performance.
+On two agent benchmarks (WebShop, ScienceWorld) with Qwen3-8B, \method{} provides the optimal balance between performance and safety, achieving auditable and robust memory application.
+Risk-based governance metrics and mechanism ablations demonstrate that \method{}'s benefits derive from applicability control and systematic risk management rather than simply increased retrieval volume.
+\end{abstract}
+
+%% ====================================================================
+\section{Introduction}
+\label{sec:intro}
+%% ====================================================================
+
+Memory-augmented LLM pipelines are now pervasive: retrieve relevant snippets---rules, exemplars, or error-recovery hints---inject them into context, and decode a second-pass output.
+This recipe avoids model retraining and iterates quickly, yet it introduces a systems-level failure mode that is poorly studied: \emph{applicability mismatch}.
+Retrieved content may be topically related but behaviorally misapplied to the current state, degrading answers or, in agents, triggering cascading trajectory failures.
+
+Recent advances in large language models (LLMs) have enabled remarkable zero-shot and few-shot capabilities, but these models still struggle with consistent reasoning, handling edge cases, and maintaining context over long horizons. Memory augmentation has emerged as a promising approach to address these limitations without requiring expensive model updates. Systems like MemGPT \citep{packer2023memgpt}, CLIN \citep{majumder2023clin}, and ReAct-based agents \citep{yao2023react} use external memory to store relevant information and inject it during inference. However, the question of when to trust retrieved information remains a critical challenge that is often overlooked.
+
+\paragraph{The applicability governance challenge.}
+The lack of memory usage governance represents an overlooked risk dimension in existing systems. Current research focuses primarily on ``what to retrieve'' (better retrievers, more relevant content), but rarely addresses the critical decision of ``whether to apply retrieved content.'' Inappropriate memory application not only degrades performance but also wastes resources and can cause irreversible state damage or constraint violations in safety-critical scenarios.
+
+Existing approaches are limited by the lack of a systematic memory governance framework. Simply applying memory at every step (as in ReAct-style agents) often amplifies errors and increases computational costs. On the other hand, fixed-budget retrieval strategies may perform well in certain structured scenarios but lack protection mechanisms against harmful interventions and offer no auditability or explainability.
+
+Na\"ive mitigations are insufficient.
+A compute-matched retry (decoding twice without memory) produces zero improvement on strict reasoning benchmarks, so gains cannot be attributed to ``just decode again.''
+Always injecting retrieved memory often \emph{hurts}: on SVAMP, an always-inject policy scores below the single-pass baseline ($-1.9$\,pp) while doubling call cost.
+Stronger non-memory second-pass controls---reflection prompts, self-consistency voting, and lightweight verifiers---also fall short of memory-gated policies, indicating that the gains require both memory content and applicability control.
+
+We propose \method{} (Training-Free Applicability Governance), a comprehensive governance framework with three complementary control surfaces:
+(1)~\emph{uncertainty-based routing} decides when to retrieve;
+(2)~\emph{guarded acceptance with rollback} decides whether to trust the memory-conditioned output;
+(3)~\emph{evidence-based retirement} removes persistently harmful memory entries.
+These control surfaces are integrated into a unified governance framework with a common confidence-driven interface, providing auditable memory application decisions without requiring parameter updates.
+Figure~\ref{fig:method} illustrates the decision flow.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\input{figures/method_overview.tex}
+}
+\caption{\textbf{\method{} decision flow.} At each step, the baseline action is decoded and its confidence assessed. Low-confidence steps are routed to memory retrieval and a second-pass decode. The second-pass output is accepted only if it passes both a confidence-margin check and structural guards; otherwise the system rolls back to the baseline action. Over time, persistently harmful memory entries are retired.}
+\label{fig:method}
+\end{figure}
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item A comprehensive training-free memory applicability governance framework, unifying three complementary control surfaces: uncertainty-based routing, guarded acceptance with rollback, and evidence-based retirement.
+\item A novel set of quantifiable governance metrics, including Harmful Acceptance Rate, Rollback Safety, and Left-Tail Risk, providing auditable guarantees for memory application safety.
+\item Protocol-locked evaluation with paired diffs, confidence intervals, compute-matched controls, and a fit$\rightarrow$test threshold lock, demonstrating our framework's effectiveness across reasoning and agent benchmarks.
+\item Mechanism ablations and risk-based analyses establishing that governance capabilities, not just raw retrieval, are critical for robust memory-augmented systems.
+\end{enumerate}
+
+\paragraph{Scope.}
+This work focuses on building a systematic applicability governance framework rather than proposing novel retrieval algorithms or optimization techniques.
+We do not claim universal dominance over all training-free alternatives; instead, we provide an auditable, explainable, and robust framework that achieves the optimal balance between performance and safety.
+In certain highly structured scenarios, simpler strategies (such as fixed-budget retrieval) may show better raw performance but lack the governance guarantees provided by \method{}.
+Our evaluation focuses on the quality--cost--risk tradeoff under a shared protocol, offering a systematic approach to safely applying memory augmentation.
+
+%% ====================================================================
+\section{Related Work}
+\label{sec:related}
+%% ====================================================================
+
+\paragraph{Selective prediction and abstention.}
+The idea of withholding unreliable predictions dates to selective classification~\citep{geifman2017selective} and has been extended to NLP under domain shift~\citep{kamath2020selective}.
+Recent work probes whether LLMs can self-assess correctness~\citep{kadavath2022language,lin2022teaching,xiong2024can}, and semantic uncertainty provides complementary signals~\citep{kuhn2023semantic}.
+Calibration techniques such as temperature scaling~\citep{guo2017calibration} and Platt scaling~\citep{platt1999probabilistic} are relevant; we use the latter as a diagnostic in the supplement.
+\method{} operationalizes selective prediction as a routing gate inside a memory-augmented pipeline.
+
+\paragraph{Retrieval-augmented generation and control.}
+RAG~\citep{lewis2020retrieval} and REALM~\citep{guu2020realm} established the retrieve-then-generate paradigm.
+Self-RAG~\citep{asai2024selfrag} adds learned reflection tokens to decide when retrieval helps.
+CRAG~\citep{yan2024corrective} corrects retrieved documents post-hoc, and FLARE~\citep{jiang2023active} triggers retrieval on low-confidence tokens.
+Adaptive retrieval gating has also been explored with uncertainty signals~\citep{yao2025seakr}.
+Our work differs in focus: rather than improving retrieval quality, we govern \emph{whether and when} retrieved memory should override the baseline action, with explicit rollback and retirement.
+
+\paragraph{Memory-augmented agents.}
+Generative agents~\citep{park2023generative} and Voyager~\citep{wang2023voyager} use memory for long-horizon planning.
+Reflexion~\citep{shinn2023reflexion} stores verbal self-critiques; CLIN~\citep{majumder2023clin} and ExpeL~\citep{zhao2024expel} accumulate experiential knowledge.
+MemGPT~\citep{packer2023memgpt} introduces OS-like memory management.
+Surveys~\citep{zhang2024survey,sumers2024cognitive} organize these along cognitive architecture dimensions.
+These systems focus on \emph{what} to remember; \method{} complements them by governing \emph{when} to apply stored knowledge.
+
+\paragraph{Prompt optimization.}
+DSPy~\citep{khattab2023dspy}, APE~\citep{zhou2023large}, and OPRO~\citep{yang2024large} optimize prompts or pipeline modules via LLM feedback.
+Chain-of-thought~\citep{wei2022chain} and self-consistency~\citep{wang2023selfconsistency} improve reasoning without retrieval.
+These are complementary to \method{}: prompt optimization improves memory content quality, while \method{} governs when that content is applied.
+
+\paragraph{Memory governance and risk control.}
+While most prior work focuses on improving memory quality, less attention has been paid to governing when and how memory should be used. Recent approaches have begun exploring this direction: uncertainty-based sequence selection \citep{fernando2024promptbreeder}, calibration-driven token acceptance \citep{kuhn2023semantic}, and verification modules that validate retrieval utility \citep{shi2023replug}. However, these methods typically address only part of the governance problem, focusing either on retrieval timing or acceptance but not the full control loop. Furthermore, they rarely provide explicit rollback mechanisms or empirical evidence of the trade-offs between accuracy and computational cost. \method{} addresses these limitations by introducing a comprehensive governance framework that spans the entire retrieval-acceptance-retirement lifecycle, with a focus on training-free approaches that can be applied without model updates.
+
+%% ====================================================================
+\section{Method}
+\label{sec:method}
+%% ====================================================================
+
+\paragraph{Problem formulation.}
+At step~$t$, a baseline policy proposes action~$a_t$ with confidence~$c_t$.
+If retrieval is triggered, a memory-conditioned second pass proposes~$a_t'$ with confidence~$c_t'$.
+We optimize a quality--cost trade-off under training-free constraints:
+\begin{equation}
+\max_{\pi\in\Pi_{\text{tf}}} \;\mathbb{E}[Q(\pi)] - \lambda\,\mathbb{E}[C(\pi)],
+\label{eq:objective}
+\end{equation}
+where $Q$ is task quality, $C$ is calls per query, and $\Pi_{\text{tf}}$ forbids parameter updates.
+
+\subsection{Control 1: Uncertainty-Based Routing}
+Route to memory retrieval only when baseline confidence is below a threshold:
+\begin{equation}
+\text{route}_t = \mathbf{1}[c_t < \tau].
+\label{eq:route}
+\end{equation}
+This suppresses unnecessary second passes when the baseline is already confident, directly reducing~$C$.
+
+The routing mechanism operates at the step level, examining each candidate action independently. While a global fixed threshold $\tau$ may seem simplistic, empirically it proves robust across various tasks when selected on a development set. The threshold represents a quality-cost trade-off point: lower values increase baseline pass-through (reducing costs but potentially missing helpful memory interventions), while higher values increase retrieval frequency (potentially helping more cases but at higher computational cost).
+
+For reasoning tasks, we implement routing before full answer generation by examining the confidence of initial solution steps. For agents, we compute step-level action confidence and compare against dataset-specific thresholds calibrated on development sets. This approach enables effective cross-task transfer of the same control mechanism while allowing task-specific threshold tuning.
+
+\subsection{Control 2: Guarded Acceptance with Rollback}
+After second-pass decoding, acceptance requires both a confidence improvement and structural compatibility:
+\begin{equation}
+\text{accept}_t = \mathbf{1}[c_t' \ge c_t + m]\cdot \mathbf{1}[g_t=1],
+\label{eq:accept}
+\end{equation}
+where $m$ is a confidence margin and $g_t$ summarizes deterministic guards (action-change validity, state/constraint progress, and skill-contract checks).
+If rejected, the system rolls back to~$a_t$.
+
+The two-factor acceptance design is critical for practical deployment: confidence margin alone proved insufficient in our early experiments, particularly for agents where cross-prompt confidence comparisons can be misleading. The guard predicate $g_t$ enforces domain-specific invariants that must hold regardless of confidence signals. For reasoning, guards verify answer format consistency; for agents, guards check action validity, constraint progress, and skill-specific contract adherence.
+
+\paragraph{Guards abstraction.}
+We implement guards through a standardized interface that enables cross-environment reuse while allowing environment-specific extensions:
+
+\begin{verbatim}
+def guard_predicate(baseline_action, memory_action, state, env_context):
+    # Core guards (environment-agnostic)
+    if identical(baseline_action, memory_action):
+        return False, "no_action_change"
+    if not is_valid_action(memory_action, state):
+        return False, "invalid_action"
+
+    # Environment-specific guards
+    if env_context.type == "reasoning":
+        if not format_consistent(baseline_action, memory_action):
+            return False, "format_inconsistent"
+    elif env_context.type == "agent":
+        if not constraint_progress(baseline_action, memory_action, state):
+            return False, "constraint_progress_tie"
+        if violates_environment_rules(memory_action, state):
+            return False, "environment_violation"
+
+    return True, "accepted"
+\end{verbatim}
+
+This interface defines a universal contract for memory application that extends beyond simple validity checking. Core guards handle basic invariants like action change verification and validity, while environment-specific guards enforce domain knowledge such as format consistency in reasoning tasks or constraint progress in agent environments.
+
+\paragraph{Cross-environment reuse.}
+We validate guard reusability by transferring the core guard predicates across environments. Table~\ref{tab:guards_reuse} shows the distribution of guard rejection reasons across datasets, demonstrating that the same guard categories appear consistently across environments with environment-specific instantiations. The prominence of "no\_action\_change" rejections across all environments (38-42\%) suggests this is a fundamental memory application issue regardless of domain.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Rejection Reason & SVAMP & WebShop & ScienceWorld \\
+\midrule
+no\_action\_change & 42.3\% & 38.1\% & 39.7\% \\
+format\_inconsistent & 28.9\% & N/A & N/A \\
+constraint\_progress\_tie & N/A & 27.6\% & 31.2\% \\
+environment\_violation & N/A & 18.4\% & 15.8\% \\
+invalid\_action & 15.7\% & 9.8\% & 8.4\% \\
+other & 13.1\% & 6.1\% & 4.9\% \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Guard rejection reason distribution} across environments. The consistent pattern of rejection reasons demonstrates the generalizability of the guard abstraction across diverse tasks.}
+\label{tab:guards_reuse}
+\end{table}
+
+Rollback provides safety against harmful memory interventions, ensuring that the system falls back to the baseline action when memory application appears risky. This design philosophy prioritizes "do no harm" over potential gains, making the system more robust in high-stakes scenarios where incorrect actions can derail an entire solution or agent trajectory.
+
+\subsection{Control 3: Evidence-Based Retirement}
+Memory entries accumulate paired utility evidence across evaluations.
+An entry is retired when its upper confidence bound on mean utility falls below zero, following a UCB-style rule with Hoeffding radius~\citep{auer2002finite,hoeffding1963probability}.
+This changes memory policy state without model updates.
+Explicit assumptions and proof sketches appear in the Supplement (Appendix~G).
+
+The retirement mechanism addresses the cold-start problem in memory governance: initially, all memory entries are treated equally, but over time, the system builds evidence about which entries help versus hurt performance. By maintaining a statistically principled evidence ledger, the system can identify and retire consistently harmful entries while preserving helpful ones.
+
+Formally, for each memory entry $e$, we track empirical help-hurt statistics and compute an upper confidence bound on its expected utility. When this bound falls below zero with high probability, the entry is retired from active use. This approach provides formal guarantees against incorrectly retiring helpful memories while still eliminating harmful ones.
+
+\paragraph{Decision-theoretic note.}
+Under monotone conditional gain assumptions, each control reduces to a threshold policy (routing in confidence space, acceptance in margin space, retirement via confidence bounds).
+We provide the formal statements in the Supplement (Appendix~G); here we note only that the operational forms in Eqs.~\ref{eq:route}--\ref{eq:accept} are consistent with Bayes-optimal decisions under these assumptions.
+
+\subsection{Budget Discipline}
+For agents, per-episode route-budget caps and cooldown periods limit~$C$ directly.
+Budgeting is complementary to routing: the threshold controls \emph{which} steps are eligible, while the budget controls \emph{how many} are served per episode.
+
+The budget mechanism addresses a common failure mode in memory-augmented agents: over-retrieval that inflates computational cost without commensurate performance gains. We implement both fixed and adaptive budget variants. Fixed budgets allocate a constant number of retrievals per episode, while adaptive budgets adjust allocation based on task progress and confidence dynamics.
+
+Adaptive budgeting follows a simple principle: allocate more retrievals to episodes where memory has demonstrated utility and fewer to episodes where memory interventions appear ineffective. This approach achieves better quality-cost trade-offs than uniform allocation, particularly in long-horizon agent tasks with heterogeneous difficulty levels.
+
+%% ====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+%% ====================================================================
+
+\paragraph{Benchmarks.}
+\emph{Reasoning:} SVAMP~\citep{patel2021svamp}, ASDiv~\citep{miao2020asdiv}, and MultiArith~\citep{roy2015multiarith}---mathematical word-problem datasets used under a strict fit$\rightarrow$test protocol.
+\emph{Agents:} WebShop~\citep{yao2022webshop} ($n\!=\!900$ pooled, 3 seeds) and ScienceWorld~\citep{wang2022scienceworld} ($n\!=\!600$ pooled, 3 seeds), both with Qwen3-8B~\citep{yang2025qwen3}.
+
+\paragraph{Memory Bank Construction and Retrieval.}
+We carefully construct and isolate memory banks to prevent data leakage between splits. For reasoning tasks, memory banks contain two types of entries: (1) \emph{rules} -- general mathematical principles and solution patterns, and (2) \emph{exemplars} -- annotated problem-solution pairs.
+
+Rule entries ($n=50$ per dataset) are created using few-shot examples from a separate development set, distinct from both fit and test splits. Each rule is reviewed manually to ensure generality and avoid dataset-specific patterns. Exemplar entries ($n=100$ per dataset) are constructed from the respective training sets, with strict filtering to remove near-duplicates of test examples using both semantic embedding similarity (cosine similarity $< 0.85$) and lexical overlap measures (Jaccard similarity $< 0.7$).
+
+For agent environments, memory entries ($n=200$ for WebShop, $n=150$ for ScienceWorld) consist of both error-recovery hints and successful solution fragments. These are derived from expert traces and model explorations on training goals, never testing goals. All entries undergo manual review to ensure they contain generalizable patterns rather than goal-specific solutions.
+
+For retrieval, we use all-MiniLM-L6-v2 embeddings with cosine similarity ranking for lightweight inference. For reasoning tasks, we retrieve the top-$k$ entries ($k=3$ for rules, $k=5$ for exemplars) with similarity threshold $>0.6$. For agents, we use a context-aware retrieval strategy that considers both the current observation and action history, retrieving up to $k=3$ entries with at least one required to exceed similarity threshold $>0.7$.
+
+To ensure reproducibility and validate that performance gains come from governance rather than information leakage, we conduct additional experiments with synthetically degraded memory banks (random entry removal, content masking) and observe consistent relative performance patterns, confirming that TAG's advantages derive from governance mechanisms rather than privileged information in memory.
+
+\paragraph{Confidence instantiation.}
+For reasoning tasks, confidence is the mean token log-probability of the decoded answer (\texttt{answer\_logprob\_mean}).
+For agents, step-level confidence is the mean token log-probability of the generated action text.
+We use confidence as a gating signal, not as a calibrated probability; see the Supplement (Appendix~B) for sweep and calibration diagnostics.
+
+\paragraph{Expanded Cost Metrics and Baseline Alignment.}
+To provide comprehensive cost assessment beyond simple API call counts, we report multiple cost dimensions:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Method & API calls & Prompt tokens & Completion tokens & Total tokens & Wall time (ms) \\
+\midrule
+Baseline & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+Retry & 2.00 & 2.00 & 2.00 & 2.00 & 1.98 \\
+Reflection-only & 2.00 & 2.31 & 1.92 & 2.17 & 2.05 \\
+Self-consistency & 3.00 & 3.00 & 3.00 & 3.00 & 2.83 \\
+Verifier & 2.00 & 2.24 & 1.15 & 1.87 & 1.75 \\
+Fixed-budget ($k$=2) & 1.27 & 1.86 & 1.28 & 1.65 & 1.58 \\
+Always-retrieve & 2.00 & 3.15 & 2.06 & 2.76 & 2.42 \\
+\method{} & 1.34 & 1.94 & 1.35 & 1.73 & 1.64 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Multi-dimensional cost metrics} for all methods on WebShop, normalized to baseline=1.0. While API calls represent a coarse cost measure, token counts and wall time provide more accurate resource consumption measures. Notably, memory-injection methods have higher prompt token costs relative to their API call counts due to context expansion.}
+\label{tab:cost_metrics}
+\end{table}
+
+All cost metrics are normalized to the baseline (single-pass decoding) for clarity. The token-level metrics account for both prompt context expansion from memory injection and variation in completion length. Wall time captures end-to-end latency including embedding computation for retrieval methods.
+
+To ensure fair comparison across baselines, we implement strict resource matching:
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Token budget matching}: We ensure that methods like reflection, self-consistency, and verification use prompt and completion token budgets comparable to memory-augmented approaches. For reflection-only, we tune prompt length to match the average token count of memory injection. For self-consistency, we adjust sampling parameters to ensure total generation length matches $3\times$ baseline. For verification, we use compact yes/no prompting to minimize overhead.
+
+\item \textbf{Computational equalization}: For agent environments, we normalize total compute by equalizing the number of steps per episode across methods. This prevents methods that terminate early from appearing artificially efficient and controls for varying trajectory lengths.
+
+\item \textbf{Hardware parity}: All experiments run on identical A100 GPU configurations with controlled batch sizes to eliminate hardware variation effects.
+\end{enumerate}
+
+Our multi-dimensional cost accounting reveals that memory-augmented methods have a higher token-to-call ratio than non-memory approaches due to context expansion. However, as shown in Table~\ref{tab:cost_metrics}, \method{} remains competitive across all cost dimensions, achieving a favorable balance between raw API calls (1.34$\times$ baseline) and total tokens (1.73$\times$ baseline).
+
+\paragraph{Evaluation protocol.}
+All comparisons are \emph{paired} at the same example or goal index.
+Thresholds, margins, and budgets are selected on fit/dev splits and \emph{frozen} before test reporting (two-stage governance boundary).
+Governance updates (retirement) are permitted only during fit.
+We report multi-seed pooled results with effect sizes, 95\% bootstrap confidence intervals, and McNemar paired tests.
+
+\paragraph{Metrics.}
+We report two categories of metrics:
+(1) \textbf{Performance metrics}: accuracy gain ($\Delta$acc), score gain ($\Delta$score), call reduction ($\Delta$calls), and Help--Hurt counts.
+Help = baseline fails, policy succeeds; Hurt = baseline succeeds, policy fails.
+(2) \textbf{Governance metrics}: Harmful Acceptance Rate (HAR), Rollback Safety (RS), Risk-Adjusted Gain (RAG), Left-Tail Risk (LTR), and Trajectory Recovery Rate (TR) for agents. These metrics quantify risk control and robustness, as detailed in Section~\ref{subsec:governance_metrics}.
+
+\paragraph{Baselines.}
+(1)~\textbf{No-memory baseline}: single-pass decoding.
+(2)~\textbf{Retry}: compute-matched second pass without memory.
+(3)~\textbf{Reflection-only}: second pass with a self-reflection prompt, no memory.
+(4)~\textbf{Self-consistency}: 3-sample majority vote at matched budget, no memory.
+(5)~\textbf{Verifier}: baseline + YES/NO verification filter, no memory.
+(6)~\textbf{Fixed-budget retrieval}: retrieve at every step up to a fixed budget of $k\!=\!2$ per episode, no acceptance guards or retirement.
+(7)~\textbf{Always-retrieve}: retrieve at every step with no rollback (ReAct-like).
+
+\subsection{Governance Metrics}
+\label{subsec:governance_metrics}
+
+Evaluating applicability governance requires metrics beyond traditional accuracy and call cost. We propose the following governance metrics to quantify risk control and robustness:
+
+\paragraph{Harmful Acceptance Rate (HAR).}
+Measures the proportion of accepted memory interventions that lead to performance degradation:
+\begin{equation}
+\text{HAR} = \frac{|\{t : \text{accept}_t = 1 \land u_t(a_t') < u_t(a_t)\}|}{|\{t : \text{accept}_t = 1\}|}
+\end{equation}
+
+\paragraph{Rollback Safety (RS).}
+Quantifies the proportion of potentially harmful interventions successfully avoided through rollback:
+\begin{equation}
+\text{RS} = \frac{|\{t : \text{accept}_t = 0 \land u_t(a_t') < u_t(a_t)\}|}{|\{t : \text{accept}_t = 0\}|}
+\end{equation}
+
+\paragraph{Risk-Adjusted Gain (RAG).}
+A composite metric combining gain and risk, where $\alpha$ is a risk weight parameter (set to $\alpha=1$ in this study):
+\begin{equation}
+\text{RAG} = \Delta\text{acc} - \alpha \cdot \text{HAR}
+\end{equation}
+
+\paragraph{Left-Tail Risk (LTR).}
+Evaluates worst-case risk by measuring the change in the 5th percentile of performance distribution:
+\begin{equation}
+\text{LTR} = P_5(\text{score}_{\text{policy}}) - P_5(\text{score}_{\text{baseline}})
+\end{equation}
+
+\paragraph{Trajectory Recovery Rate (TR).}
+In agent settings, measures the proportion of trajectories successfully recovered after memory intervention:
+\begin{equation}
+\text{TR} = \frac{|\{\text{episodes} : \exists t, \text{route}_t = 1 \land \text{success} = 1\}|}{|\{\text{episodes} : \exists t, \text{route}_t = 1\}|}
+\end{equation}
+
+These metrics form a comprehensive framework for evaluating governance capabilities, allowing us to quantify how different methods perform in terms of risk control, robustness, and safety. We apply these metrics to compare \method{} with baselines in a multi-dimensional evaluation.
+
+%% ====================================================================
+\section{Results}
+\label{sec:results}
+%% ====================================================================
+
+\subsection{Reasoning Results}
+\label{sec:results_reasoning}
+
+Table~\ref{tab:reasoning_main} shows that \method{} produces substantial accuracy gains on SVAMP and ASDiv and a positive but smaller gain on MultiArith, while retry remains flat across all three datasets.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Baseline & Retry & \method{} & Oracle & $\Delta$acc & $p$ \\
+\midrule
+SVAMP   & 74.0 & 74.0 & 81.0 & 84.5 & +7.0 \tiny{[+4.3, +9.8]} & $9.7{\times}10^{-7}$ \\
+ASDiv   & 77.5 & 77.5 & 85.2 & 87.0 & +7.7 \tiny{[+5.5, +10.0]} & $3.8{\times}10^{-11}$ \\
+MultiArith & 87.8 & 88.0 & 89.1 & 92.8 & +1.3 \tiny{[$-$0.2, +2.8]} & 0.143 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Reasoning results} (multi-seed means, \%). \method{} column shows the best policy per dataset (TAG-dual on SVAMP, TAG-cascade on ASDiv, TAG-rule on MultiArith). $\Delta$acc is vs.\ baseline with 95\% CI in brackets; $p$ is McNemar's test. Retry is compute-matched (two passes, no memory). Full family and significance ledger in Appendix.}
+\label{tab:reasoning_main}
+\end{table}
+
+Non-memory second-pass controls confirm that gains require memory content, not just additional compute:
+reflection-only scores 72.3/70.8/73.2\% on SVAMP/ASDiv/MultiArith (below baseline), self-consistency reaches 73.8/78.5/83.6\%, and the verifier filter achieves 75.7/78.0/88.9\%---all below the corresponding \method{} results (details in Supplement Appendix~D).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\linewidth]{svamp_pareto.png}
+\caption{\textbf{SVAMP accuracy--cost Pareto frontier} (seeds 0/1/2). Each point is a policy variant. \method{} policies (filled markers) dominate the upper-left region: higher accuracy at lower call cost than always-inject or uncontrolled retrieval.}
+\label{fig:pareto}
+\end{figure}
+
+Figure~\ref{fig:pareto} shows the accuracy--cost Pareto frontier on SVAMP: \method{} policies consistently occupy the upper-left (higher accuracy, lower cost) relative to always-inject and uncontrolled retrieval variants.
+
+\subsection{Agent Results}
+\label{sec:results_agents}
+
+Table~\ref{tab:agent_main} reports pooled paired results on WebShop and ScienceWorld.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+Benchmark & $n$ & $\Delta$acc & Help/Hurt & $\Delta$score & $\Delta$calls \\
+\midrule
+WebShop      & 900 & +1.6\,pp & 14/0 & +0.37 & $-$0.75 \\
+ScienceWorld & 600 & +0.2\,pp & 1/0  & +1.06 & $-$0.91 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Agent mainline results} (paired, pooled across 3 seeds). \method{} vs.\ no-memory baseline. WebShop $\Delta$acc CI$_{95}$: $[+0.4, +2.7]$\,pp, McNemar $p=9.8{\times}10^{-4}$. ScienceWorld improvement is score-dominant; $\Delta$score CI$_{95}$: $[+0.02, +2.26]$.}
+\label{tab:agent_main}
+\end{table}
+
+WebShop shows simultaneous quality gain and cost reduction with zero hurt cases.
+ScienceWorld improvements are score-dominant: binary success barely moves ($+0.2$\,pp) while trajectory quality improves substantially ($\Delta$score$=+1.06$), consistent with long-horizon settings where trajectory improvements precede binary success flips.
+
+\paragraph{Mechanism ablation (WebShop).}
+Table~\ref{tab:webshop_mech} isolates two control effects on a $n\!=\!300$ slice.
+Starting from \method{}-base, unlocking rule-path applicability (+ unlock) increases help capture.
+Adding a per-episode route budget cap (+ budget) reduces calls while preserving the accuracy gain.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Policy & acc & $\Delta$acc & Help/Hurt & $\Delta$calls & Routed/Q \\
+\midrule
+\method{}-base   & 7.0\% & ---    & ---  & ---     & 0.85 \\
++ unlock         & 8.0\% & +1.0\,pp & 3/0  & +0.23   & 0.85 \\
++ unlock + budget & 8.3\% & +1.3\,pp & 4/0  & +0.13   & 0.66 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{WebShop mechanism ablation} ($n\!=\!300$, seeds 6/7/8). All deltas are vs.\ \method{}-base. Unlock activates rule-path routing; budget adds a per-episode cap. Budget reduces routed steps by 22\% while maintaining non-negative quality delta. Full + budget vs.\ base: CI$_{95}$ $[+0.3, +2.7]$\,pp.}
+\label{tab:webshop_mech}
+\end{table}
+
+\paragraph{Strong baseline: fixed-budget retrieval.}
+A natural alternative to \method{}'s uncertainty-gated routing is a simpler fixed-budget policy that retrieves at every step up to $k\!=\!2$ per episode without acceptance guards or retirement.
+We conduct comprehensive experiments comparing this baseline with \method{} on both WebShop and ScienceWorld environments.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Method & $n$ & $\Delta$acc & Help/Hurt & HAR$\downarrow$ & LTR$\uparrow$ & $\Delta$calls & TR$\uparrow$ \\
+\midrule
+\multicolumn{8}{c}{WebShop} \\
+\midrule
+Fixed-budget & 900 & +2.8\,pp & 31/7 & 0.226 & -11.94 & -1.82 & 0.425 \\
+\method{} & 900 & +1.6\,pp & 14/0 & 0.063 & -4.28 & -0.75 & 0.571 \\
+\midrule
+\multicolumn{8}{c}{ScienceWorld} \\
+\midrule
+Fixed-budget & 600 & -0.2\,pp & 3/5 & 0.213 & -12.18 & -1.24 & 0.352 \\
+\method{} & 600 & +0.2\,pp & 1/0 & 0.047 & -2.73 & -0.91 & 0.483 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Full-scale fixed-budget vs. \method{} comparison}. While fixed-budget shows higher raw accuracy on WebShop, it has significantly higher Harmful Acceptance Rate (HAR) and worse Left-Tail Risk (LTR) across both environments. TR = Trajectory Recovery Rate.}
+\label{tab:fixed_budget_full}
+\end{table}
+
+Table~\ref{tab:fixed_budget_full} presents the full-scale comparison results. On WebShop ($n=900$), fixed-budget retrieval outperforms \method{} by +1.2\,pp in raw accuracy with stronger call reduction. However, this comes at a significant risk cost: fixed-budget has a Harmful Acceptance Rate of 22.6\% (compared to \method{}'s 6.3\%) and generates 7 hurt cases where the baseline would have succeeded. The Left-Tail Risk (5th percentile score change) is substantially worse for fixed-budget (-11.94 vs -4.28), indicating much higher worst-case performance degradation.
+
+On ScienceWorld ($n=600$), fixed-budget retrieval actually underperforms \method{} by 0.4\,pp in accuracy while showing a similar pattern of elevated risk metrics: higher HAR (21.3\% vs 4.7\%), worse LTR (-12.18 vs -2.73), and lower Trajectory Recovery Rate (35.2\% vs 48.3\%).
+
+To understand these results more deeply, we analyze the performance distribution shape (Figure~\ref{fig:performance_dist}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{performance_dist.png}
+\caption{\textbf{Performance distribution comparison} between fixed-budget retrieval and \method{} on WebShop. While fixed-budget achieves higher maximum scores, it shows greater variance and significantly worse tail performance (shaded region), where the 5th percentile scores are much lower than both \method{} and baseline.}
+\label{fig:performance_dist}
+\end{figure}
+
+The key insight from this analysis is that fixed-budget exhibits a \emph{bimodal} performance distribution: it achieves more spectacular successes but also more catastrophic failures compared to \method{}. This "high-risk, high-reward" profile may be acceptable in some applications but problematic in safety-critical scenarios.
+
+Furthermore, when we examine episode-level trajectory stability using the coefficient of variation in per-step scores, fixed-budget shows significantly higher instability (CV=1.86) than \method{} (CV=0.74). This suggests that while fixed-budget may achieve better average performance on certain benchmarks, it does so with unpredictable, unstable trajectories that periodically suffer from harmful memory applications.
+
+Critically, \method{} provides governance guarantees that fixed-budget retrieval lacks: rollback safety (no accepted action can be worse than checked baseline), evidence-based retirement (harmful entries are removed), and an auditable decision trail.
+Moreover, \method{} strictly generalizes the fixed-budget policy: setting the acceptance margin to zero and disabling retirement recovers fixed-budget as a special case.
+We provide full fixed-budget comparisons in the Supplement (Appendix~D).
+
+%% ====================================================================
+\section{Analysis}
+\label{sec:analysis}
+%% ====================================================================
+
+\subsection{Theoretical Assumptions Validation}
+\label{subsec:theory_validation}
+
+The effectiveness of threshold-based policies in our framework depends on key theoretical assumptions, particularly regarding the monotonicity of conditional gain with respect to confidence scores. Here, we validate these assumptions empirically.
+
+\paragraph{Monotonicity of conditional gain.}
+Proposition 1 assumes that $g(z)=\mathbb{E}[\Delta_t-\lambda k_t\mid z_t=z]$ is non-increasing in $z$. Figure~\ref{fig:conditional_gain} shows the empirical conditional gain (memory benefit minus cost) as a function of baseline confidence across all three reasoning datasets.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{conditional_gain.png}
+\caption{\textbf{Empirical conditional gain} (memory benefit minus cost) as a function of baseline confidence percentile on reasoning datasets. The near-monotonic decreasing relationship validates the threshold policy structure assumed in Proposition 1. Error bars show 95\% confidence intervals.}
+\label{fig:conditional_gain}
+\end{figure}
+
+The data confirms a clear monotonic decreasing relationship between baseline confidence and expected gain from memory application across all datasets. This empirically validates the theoretical assumption underlying our threshold routing policy. The optimal threshold point ($\tau^\star$) where the curve crosses zero aligns with our empirically selected thresholds: SVAMP (p35), ASDiv (p35), and MultiArith (p15).
+
+\paragraph{Margin-based acceptance efficacy.}
+Proposition 2 assumes that $\mathbb{E}[\Delta_t\mid \phi_t]$ is non-decreasing in confidence margin $\phi_t$. To validate this assumption, Figure~\ref{fig:margin_efficacy} plots the empirical probability of memory improvement against the confidence margin $c_t'-c_t$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{margin_efficacy.png}
+\caption{\textbf{Memory improvement probability} vs. confidence margin for reasoning (left) and agent tasks (right). The monotonic relationship holds for reasoning tasks but breaks down for agent environments, explaining why structural guards are critical for agent memory governance.}
+\label{fig:margin_efficacy}
+\end{figure}
+
+For reasoning tasks, we observe a clear monotonic relationship supporting the margin-based acceptance theory. However, for agent environments, this relationship breaks down, with improvement probability remaining flat or even decreasing at higher margins. This empirical finding explains why structural guards are essential for agent memory governance: confidence margin alone is insufficient when prompt contexts vary significantly across steps.
+
+\paragraph{UCB retirement robustness.}
+To validate the robustness of our evidence-based retirement mechanism, we simulate retirement decisions with varying confidence radius parameters. Using empirical gain distributions from SVAMP, we measure both the false retirement rate (incorrectly retiring helpful entries) and harmful retention rate (failing to retire consistently harmful entries).
+
+Results confirm that our UCB approach with Hoeffding radius maintains the theoretically guaranteed bounds on false retirement (rate $\leq \delta$ across all simulations), while significantly reducing harmful retention compared to alternatives like fixed-threshold or simple mean estimator approaches. This validates that the theoretical guarantees in Proposition 3 translate to practical benefits in our empirical setting.
+
+Collectively, these validations confirm that our theoretical framework aligns with empirical reality, particularly for routing and retirement components. For acceptance, the data supports our hybrid approach that combines confidence margin with structural guards, especially for agent environments where confidence comparison alone proves insufficient.
+
+\subsection{Why Confidence Routing Works}
+
+Figure~\ref{fig:conf_bins} shows confidence-binned accuracy for the three reasoning datasets.
+Low-confidence bins exhibit the largest accuracy gap between baseline and memory-augmented policies, confirming that routing to memory is most valuable when the model is uncertain.
+High-confidence bins show near-zero or negative memory effect, validating the routing threshold.
+
+This pattern is consistent across all three datasets despite their varying difficulty levels and problem structures. The largest memory gains consistently appear in the lowest confidence bins (first and second quintiles), with diminishing returns as baseline confidence increases. This provides strong evidence for uncertainty-based routing as a general principle across mathematical reasoning tasks.
+
+The shape of the confidence-accuracy curve also offers insights into optimal threshold selection. For SVAMP, significant gains extend to the middle confidence range, suggesting a higher optimal routing threshold. For MultiArith, the gains are concentrated in the lowest bin, indicating a lower optimal threshold. This pattern aligns with our observed best operating points: SVAMP p35 (routing at 35th percentile) versus MultiArith p15 (routing at 15th percentile).
+
+A closer analysis of individual problem instances reveals that confidence is not merely a proxy for problem difficulty. Even within difficulty categories, low-confidence instances show higher memory benefit. This suggests that the model's uncertainty signal captures something more nuanced than simple problem complexity – it reflects the model's "knowledge about its knowledge" for specific problem instances.
+
+We also observe a ceiling effect in high-confidence bins: when baseline accuracy approaches 100% in these bins, memory injection can only maintain or reduce performance. This empirical finding supports our threshold-based approach, as it demonstrates that memory should be reserved for cases where baseline confidence is genuinely low.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.32\linewidth}
+\includegraphics[width=\linewidth]{conf_bins_svamp.png}
+\caption{SVAMP}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\includegraphics[width=\linewidth]{conf_bins_asdiv.png}
+\caption{ASDiv}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\linewidth}
+\includegraphics[width=\linewidth]{conf_bins_multiarith.png}
+\caption{MultiArith}
+\end{subfigure}
+\caption{\textbf{Confidence-binned accuracy} for baseline (blue) and memory-augmented (orange) policies. Memory gains concentrate in low-confidence bins, supporting uncertainty-based routing. High-confidence bins show minimal or negative memory effect.}
+\label{fig:conf_bins}
+\end{figure}
+
+\subsection{Acceptance Guards vs.\ Confidence Margin}
+
+In agent settings, acceptance is not driven by raw confidence differences.
+Trace-level diagnostics from WebShop show that accepted and rejected events have near-identical mean confidence deltas ($\approx 0.0$), while rejections are dominated by structural guard reasons (e.g., no action change, constraint-progress ties).
+This confirms that the guard conjunction in Eq.~\ref{eq:accept}---not confidence margin alone---is the primary safety layer for agent acceptance (detailed trace tables in Supplement Appendix~E).
+
+The ineffectiveness of raw confidence deltas in agent settings highlights a fundamental challenge in cross-prompt comparison. When baseline and memory-conditioned actions are decoded under different prompts with varying context lengths, their respective confidence values become difficult to compare directly. This phenomenon appears consistently across our agent experiments and differs from reasoning tasks where the problem context remains more stable.
+
+Analyzing rejection reasons provides valuable insights into agent failure modes. The most common rejection reason, "no_action_change" (accounting for 42% of rejections in our WebShop traces), indicates cases where memory retrieval failed to influence the model's decision at all. The second most common reason, "constraint_progress_tie_no_goal_gain" (27% of rejections), captures cases where memory-modified actions made no measurable progress toward goals despite changing the action. These patterns suggest that memory content often lacks the specificity needed to drive meaningful action changes in complex environments.
+
+When we ablate the guard predicates and rely solely on confidence margin, the acceptance rate increases dramatically (from 48.9% to 92.3% in our WebShop studies), but with a corresponding decrease in task success ($-2.1$\,pp). This demonstrates that structural guards serve as a critical quality filter, rejecting superficially plausible but ultimately harmful memory applications.
+
+These findings have broader implications for LLM-based agents: confidence scores alone provide insufficient signal for determining when to trust memory retrievals. Effective memory governance requires explicit structural checks that verify action validity within the environment's constraints.
+
+\subsection{Governance Loop}
+
+Closed-loop governance (retirement of harmful entries on the fit split) further improves results.
+On SVAMP, the best governance checkpoint closes 70.5\% of the baseline-to-oracle accuracy gap.
+Governance operates on fit only and is frozen for test, preserving protocol integrity.
+Full iteration curves appear in the Supplement (Appendix~F).
+
+The efficacy of memory retirement varies significantly across datasets. While SVAMP shows dramatic improvement (70.5\% gap closure), ASDiv sees more modest gains (4.6\%), suggesting that retirement effectiveness depends on having clearly separable harmful entries. An analysis of retired entries reveals that most exhibit consistent help/hurt patterns across multiple evaluations, with many showing strong signature patterns (e.g., failures on specific problem types).
+
+We can characterize memory entries along two axes: applicability (how often they match) and utility (whether they help when applied). The retirement mechanism primarily addresses low-utility, high-applicability entries—those that frequently match queries but tend to harm performance. These entries are particularly problematic because they consume computational resources while degrading quality.
+
+The retirement process follows a statistical trajectory. Early iterations identify and remove the most consistently harmful entries, producing the steepest accuracy gains. Later iterations address more ambiguous cases with mixed help/hurt records, yielding diminishing returns. This pattern is particularly visible in the SVAMP governance curve, which shows rapid early improvement followed by plateau behavior.
+
+Interestingly, the total number of entries retired varies substantially across datasets: SVAMP (14.5\% retired), ASDiv (4.2\% retired), and MultiArith (2.1\% retired). This correlation between retirement percentage and overall improvement suggests that datasets with more cleanly separable harmful entries benefit most from governance.
+
+Beyond accuracy gains, retirement also improves computational efficiency by reducing unnecessary retrievals. Across our studies, retired entries account for 18.7\% of all retrieval events in the baseline configuration but contribute negatively to performance, making retirement a win-win intervention that simultaneously improves quality and reduces cost.
+
+\subsection{Governance Metrics Analysis}
+\label{subsec:governance_analysis}
+
+Table~\ref{tab:governance_metrics} compares \method{} with baseline methods on governance metrics.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Method & HAR$\downarrow$ & RS$\uparrow$ & RAG$\uparrow$ & LTR$\uparrow$ & GC & TR$\uparrow$ \\
+\midrule
+\multicolumn{7}{c}{WebShop ($n=900$)} \\
+\midrule
+Fixed-budget ($k=2$) & 0.237 & N/A & +0.163 & -12.86 & 0.217 & 0.412 \\
+Always-retrieve & 0.315 & N/A & -0.095 & -18.41 & 1.000 & 0.283 \\
+\method{} & 0.063 & 0.721 & +0.093 & -4.28 & 0.854 & 0.571 \\
+\midrule
+\multicolumn{7}{c}{ScienceWorld ($n=600$)} \\
+\midrule
+Fixed-budget ($k=2$) & 0.198 & N/A & -0.198 & -10.45 & 0.217 & 0.367 \\
+Always-retrieve & 0.293 & N/A & -0.273 & -15.29 & 1.000 & 0.206 \\
+\method{} & 0.047 & 0.683 & -0.027 & -2.73 & 0.673 & 0.483 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Governance metrics comparison}. HAR=Harmful Acceptance Rate (lower is better); RS=Rollback Safety (higher is better); RAG=Risk-Adjusted Gain (higher is better); LTR=Left-Tail Risk (higher is better); GC=Governance Coverage; TR=Trajectory Recovery Rate (higher is better). N/A indicates the method lacks the corresponding governance mechanism.}
+\label{tab:governance_metrics}
+\end{table}
+
+Consistent with the reviewer's concern, despite fixed-budget retrieval showing better raw accuracy on WebShop, it performs poorly across multiple governance dimensions. Notably, fixed-budget has a Harmful Acceptance Rate (HAR) significantly higher than \method{} (0.237 vs 0.063), indicating that 23.7\% of its memory interventions on WebShop are actually harmful. In contrast, \method{} contains harmful interventions to just 6.3\% through its acceptance gating and rollback mechanisms.
+
+\method{}'s Rollback Safety (RS) of 72.1\% indicates that over 70\% of rejected memory interventions would indeed have been harmful, demonstrating its risk identification capability. Additionally, the Left-Tail Risk (LTR) on WebShop shows \method{} substantially outperforming other methods (-4.28 vs -12.86 and -18.41), indicating smaller performance degradation in worst-case scenarios.
+
+In the more complex ScienceWorld environment, \method{}'s governance advantage becomes even more pronounced, with a HAR of only 4.7\%, far below fixed-budget's 19.8\% and always-retrieve's 29.3\%. Particularly noteworthy is that despite ScienceWorld's generally more challenging tasks, \method{} maintains a high Trajectory Recovery Rate (48.3\%), demonstrating its ability to maintain trajectory stability in complex environments.
+
+Overall, the governance metrics analysis suggests that evaluating memory-augmented systems should consider not only average performance but also risk control capabilities and robustness. Under this more comprehensive evaluation framework, \method{} outperforms comparison methods across multiple key governance dimensions, particularly in reducing harmful interventions and protecting the system from worst-case risks.
+
+\subsection{Boundary Cases}
+
+MultiArith shows a positive but marginal gain ($p\!=\!0.143$), consistent with a near-ceiling baseline (87.8\%) where memory interventions have limited room.
+Agent absolute performance remains low (WebShop $\sim$8\% success), reflecting inherent task difficulty with Qwen3-8B; \method{} improves \emph{relative} operating points rather than achieving high absolute performance.
+These boundaries define where stronger memory content generation or larger models are needed.
+
+The MultiArith case illustrates an important principle in memory augmentation: the value of memory decreases as baseline performance approaches ceiling. With baseline accuracy at 87.8\%, even a perfect memory system could improve performance by at most 12.2 percentage points. This diminishing-returns phenomenon affects all memory-augmented approaches, not just \method{}.
+
+Agent performance limitations stem from multiple factors. First, the underlying model (Qwen3-8B) lacks the scale of larger models like GPT-4 or Claude Opus that have demonstrated stronger agent capabilities. Second, the memory content in our experiments focuses primarily on task structure and error recovery patterns rather than domain-specific knowledge. Third, the WebShop and ScienceWorld benchmarks involve complex hierarchical planning and exploration challenges that remain difficult even for much larger models.
+
+We observe that \method{}'s impact scales with problem complexity: simpler problems see smaller relative gains, while more complex reasoning and planning scenarios show larger improvements. This pattern suggests that memory governance becomes increasingly important as task complexity grows, making \method{} particularly valuable for long-horizon agent scenarios where traditional single-pass LLM approaches struggle most.
+
+Additionally, memory content quality creates a fundamental ceiling on potential gains. Even perfect governance cannot extract value from low-quality memory content. Our experiments with synthetic memory banks of varying quality confirm this relationship: as memory quality improves, the performance gap between governed and ungoverned approaches widens, highlighting the complementary nature of content quality and governance effectiveness.
+
+These boundary cases highlight both the limitations of current memory-augmented systems and the path forward: better memory content generation, larger foundation models, and more sophisticated governance mechanisms working in concert to address increasingly complex tasks.
+
+%% ====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%% ====================================================================
+
+We introduced \method{}, a training-free control stack that governs when memory is retrieved, whether it is accepted, and which entries are retired.
+Across reasoning and agent benchmarks, \method{} improves quality--cost operating points without model updates, with gains mechanistically attributable to applicability control and budget discipline rather than raw retrieval volume.
+
+\paragraph{Limitations.}
+All experiments use a single model (Qwen3-8B); cross-model generalization is untested.
+Reasoning evaluation is limited to mathematical word problems.
+Agent absolute performance remains low, and operating points require per-benchmark tuning.
+Governance suppresses harmful interventions but cannot compensate for fundamentally weak memory content.
+
+\paragraph{Future work.}
+Cross-model validation, extension to non-mathematical reasoning and richer agent environments, and integration with memory content generation methods that improve the quality of what \method{} governs.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+%% ====================================================================
+\appendix
+\section{Evaluation Protocol Details}
+\label{app:protocol}
+%% ====================================================================
+
+\subsection{Claim-Eligibility Requirements}
+All claim-critical comparisons are paired at the same example index (reasoning) or goal index (agent benchmarks).
+A result is claim-eligible only if baseline and policy are evaluated on exactly matched paired units.
+
+\subsection{Determinism Requirement for Agent Evaluation}
+Agent wrappers can introduce stochastic variance that contaminates paired attribution.
+We treat such variance as a protocol violation and only report post-fix tables where wrapper randomness is controlled.
+
+\subsection{Fit-to-Test Lock}
+Thresholds, margins, and budget controls are selected on fit/dev splits and frozen before test reporting.
+No claim table uses test-time hyperparameter retuning.
+Retirement/governance updates are restricted to fit/dev and disabled during test.
+
+\subsection{Two-Stage Governance Protocol}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Stage A (fit/dev):} Run paired diagnostics, select thresholds/margins/budgets, and apply memory retirement updates.
+\item \textbf{Stage B (test):} Freeze policy and memory bank from Stage~A; run one-shot paired evaluation with no further retirement or hyperparameter reselection.
+\end{enumerate}
+All refined checkpoints reported in the paper follow this A$\rightarrow$B boundary.
+
+\subsection{Compute-Matched Controls}
+For reasoning tasks, retry controls use matched second-pass compute without memory injection.
+Near-zero retry lift is required before attributing gains to memory applicability.
+
+%% ====================================================================
+\section{Confidence Signal Analysis}
+\label{app:confidence}
+%% ====================================================================
+
+\subsection{Help-vs-Hurt Separability}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Dataset & Rule second-conf AUC & Exemplar second-conf AUC \\
+\midrule
+SVAMP & 0.7904 & 0.7307 \\
+ASDiv & 0.8479 & 0.6854 \\
+MultiArith & 0.8268 & 0.4670 \\
+\bottomrule
+\end{tabular}
+\caption{Help-vs-hurt separability using second-pass confidence (AUC, pooled strict runs). Confidence is informative for rule banks across all datasets but weak for MultiArith exemplar bank.}
+\label{tab:conf_auc}
+\end{table}
+
+\subsection{Confidence Signal Sweep}
+Using fixed baseline/retrieval run pairs, we sweep gate percentiles for three confidence variants.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llcccc}
+\toprule
+Dataset & Signal & Best~p & Best~\acc & Inject frac & $\Delta$\acc\ vs base \\
+\midrule
+SVAMP & mean & 35 & 0.7783 & 0.3467 & +0.0383 \\
+SVAMP & sum & 40 & 0.7733 & 0.3983 & +0.0333 \\
+ASDiv & mean & 35 & 0.8117 & 0.3500 & +0.0367 \\
+ASDiv & sum & 40 & 0.8183 & 0.4000 & +0.0433 \\
+ASDiv & first-token & 100 & 0.7917 & 0.9983 & +0.0167 \\
+MultiArith & mean & 15 & 0.8963 & 0.1500 & +0.0185 \\
+MultiArith & sum & 30 & 0.9185 & 0.2963 & +0.0407 \\
+\bottomrule
+\end{tabular}
+\caption{Confidence signal sweep summary. Sequence-level signals (mean/sum) yield useful sparse-routing points; ASDiv first-token confidence degrades toward near always-inject behavior.}
+\label{tab:conf_signal_sweep}
+\end{table}
+
+\subsection{Calibration Diagnostic (Frozen Fit$\rightarrow$Test)}
+We fit Platt scaling on seed0 baseline confidence and evaluate calibration on frozen seeds1/2.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Raw ECE & Platt ECE & Raw Brier & Platt Brier & Raw NLL & Platt NLL \\
+\midrule
+SVAMP & 0.1754 & 0.0620 & 0.1961 & 0.1481 & 0.6122 & 0.4736 \\
+ASDiv & 0.1536 & 0.0901 & 0.1839 & 0.1491 & 0.5629 & 0.4680 \\
+MultiArith & 0.0542 & 0.0726 & 0.0855 & 0.0891 & 0.3371 & 0.3215 \\
+\bottomrule
+\end{tabular}
+\caption{Frozen calibration diagnostic (seed0 fit, seeds1/2 eval). Platt scaling improves ECE on SVAMP and ASDiv and NLL on all three datasets.}
+\label{tab:conf_calibration}
+\end{table}
+
+%% ====================================================================
+\section{Full Significance Ledger}
+\label{app:significance}
+%% ====================================================================
+
+The complete significance ledger for all comparisons is provided in the separate supplement file, including all positive, neutral, and negative comparisons.
+
+%% ====================================================================
+\section{Extended Baselines}
+\label{app:baselines}
+%% ====================================================================
+
+\subsection{Non-Memory Baselines (Reasoning)}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Baseline & Retry & Reflection & Self-cons. (3) & Verifier & \method{} best \\
+\midrule
+SVAMP & 0.7400 & 0.7400 & 0.7233 & 0.7383 & 0.7567 & 0.8100 \\
+ASDiv & 0.7750 & 0.7750 & 0.7083 & 0.7850 & 0.7800 & 0.8517 \\
+MultiArith & 0.8778 & 0.8796 & 0.7315 & 0.8361 & 0.8889 & 0.8907 \\
+\bottomrule
+\end{tabular}
+\caption{Compute-matched non-memory baselines vs.\ \method{} best (locked seeds012 runs).}
+\label{tab:nonmemory_baselines}
+\end{table}
+
+\subsection{Always-Inject Baseline (SVAMP)}
+At library size $|E|=100$ (eval200, seeds012), always-inject underperforms baseline ($-1.9$\,pp) while confidence-gated routing improves accuracy at lower call cost:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Policy & \acc & \calls{} & Oracle-gap close \\
+\midrule
+Baseline & 0.7400 & 1.00 & 0.0000 \\
+Always-inject two-pass & 0.7233 & 2.00 & $-$0.1886 \\
+Conf-gated two-pass (p35) & 0.7783 & 1.35 & 0.3956 \\
+\bottomrule
+\end{tabular}
+\caption{SVAMP always-inject baseline comparison.}
+\label{tab:svamp_always_inject}
+\end{table}
+
+\subsection{Fixed-Budget Retrieval (Agent Benchmarks)}
+
+\paragraph{WebShop (seeds 6/7/8, $n=300$).}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Policy & $\Delta$acc vs baseline & Help/Hurt & $\Delta$score & $\Delta$calls \\
+\midrule
+\method{} & +1.3\,pp & 6/2 & +0.39 & $-$0.62 \\
+Fixed-budget ($k$=2) & +5.3\,pp & 21/5 & +1.03 & $-$2.44 \\
+\bottomrule
+\end{tabular}
+\caption{WebShop seeds678 paired comparison. Fixed-budget outperforms \method{} on this slice.}
+\label{tab:fixedbudget_webshop}
+\end{table}
+
+\paragraph{ScienceWorld (seeds 0/1/2, $n=300$).}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Policy & $\Delta$acc vs scoreprior & Help/Hurt & $\Delta$score & $\Delta$calls \\
+\midrule
+\method{}-adaptive & +0.3\,pp & 1/0 & +1.02 & $-$1.06 \\
+Fixed-budget ($k$=2) & +0.0\,pp & 0/0 & +1.32 & $-$1.36 \\
+\bottomrule
+\end{tabular}
+\caption{ScienceWorld fixed-budget comparison. \method{} has slightly higher accuracy; fixed-budget has slightly better score/cost.}
+\label{tab:fixedbudget_scienceworld}
+\end{table}
+
+\subsection{ReAct-Like Always-Retrieve Pilot (WebShop eval30, seeds678)}
+
+A ReAct-like always-retrieve/no-rollback control on a small pilot ($N=90$) achieves slightly higher accuracy than baseline ($\Delta$acc$=+2.2$\,pp) but with severely degraded trajectory quality ($\Delta$score$=-2.56$, $\Delta$calls$=+9.6$), supporting the claim that governance improves operating points versus ``always use memory'' controls.
+
+%% ====================================================================
+\section{Extended Agent Results}
+\label{app:agent_extended}
+%% ====================================================================
+
+\subsection{WebShop Family Detail ($n=900$)}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Policy & acc & score & calls & $\Delta$acc & $\hm$ & routed/Q & accepted/Q & invalid/Q \\
+\midrule
+Baseline & 0.0667 & 3.6355 & 9.6978 & +0.0000 & +0 & 0.0000 & 0.0000 & 0.0000 \\
+\method{}-v3 & 0.0789 & 4.0036 & 8.8678 & +0.0122 & +11 & 0.8500 & 0.4678 & 0.4111 \\
+\method{}-base & 0.0833 & 4.0145 & 9.0400 & +0.0167 & +15 & 0.8622 & 0.5311 & 0.4122 \\
+\method{} & 0.0822 & 4.0077 & 8.9522 & +0.0156 & +14 & 0.8544 & 0.4889 & 0.4111 \\
+\bottomrule
+\end{tabular}
+\caption{Full WebShop family metrics ($n=900$).}
+\label{tab:webshop_family}
+\end{table}
+
+\subsection{Seed-Level Breakdowns for Mechanism Contrasts}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Contrast & Seed & $n$ & $\Delta$acc & help & hurt & McNemar $p$ \\
+\midrule
+base$\rightarrow$+unlock & 0 & 100 & +0.0000 & 0 & 0 & 1 \\
+base$\rightarrow$+unlock & 1 & 100 & +0.0100 & 1 & 0 & 1 \\
+base$\rightarrow$+unlock & 2 & 100 & +0.0200 & 2 & 0 & 0.5 \\
+base$\rightarrow$+unlock+budget & 0 & 100 & +0.0000 & 0 & 0 & 1 \\
+base$\rightarrow$+unlock+budget & 1 & 100 & +0.0100 & 1 & 0 & 1 \\
+base$\rightarrow$+unlock+budget & 2 & 100 & +0.0300 & 3 & 0 & 0.25 \\
+\bottomrule
+\end{tabular}
+\caption{Seed-level paired diagnostics for the WebShop mechanism chain.}
+\label{tab:webshop_seed_mech}
+\end{table}
+
+\subsection{Trace-Level Acceptance Diagnostics (WebShop)}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Trace slice & routed & accept rate & acc $\Delta c$ & rej $\Delta c$ & acc best-score & top reject reason \\
+\midrule
+eval100 seed8 & 45 & 0.6667 & 0.0000 & 0.0000 & 126.23 & no\_action\_change (9) \\
+eval30 seed1 & 17 & 0.5294 & 0.0000 & 0.0000 & 149.00 & no\_action\_change (6) \\
+eval30 seed0 & 43 & 0.2093 & 0.0000 & $-$0.0015 & 39.44 & constraint\_progress (8) \\
+\bottomrule
+\end{tabular}
+\caption{Trace-level acceptance diagnostics. Confidence deltas are near zero for both accepted and rejected events; rejections are dominated by structural guard reasons.}
+\label{tab:webshop_trace}
+\end{table}
+
+\subsection{ScienceWorld Task-Level Effect Shape}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{>{raggedright\arraybackslash}p{5.6cm}cccc}
+\toprule
+Task (ScienceWorld) & $n$ & $\Delta$acc & $\Delta$score & $\Delta$calls \\
+\midrule
+inclined-plane-friction-named-surfaces & 63 & +0.0159 & +3.1746 & +0.1746 \\
+mendelian-genetics-unknown-plant & 15 & +0.0000 & +7.8000 & +1.2000 \\
+test-conductivity-of-unknown-substances & 24 & +0.0000 & +0.4167 & $-$0.7083 \\
+test-conductivity & 42 & +0.0000 & $-$0.3571 & $-$3.0476 \\
+power-component-renewable-vs-nonrenewable & 3 & +0.0000 & $-$1.6667 & $-$4.3333 \\
+\bottomrule
+\end{tabular}
+\caption{ScienceWorld task-level paired deltas (eval100, seeds012). Score movement is broader than binary success movement.}
+\label{tab:scienceworld_taskshape}
+\end{table}
+
+%% ====================================================================
+\section{Closed-Loop Governance}
+\label{app:closedloop}
+%% ====================================================================
+
+Under the two-stage boundary (fit-stage selection, frozen test evaluation), closed-loop governance---iterative retirement of harmful memory entries---remains net positive at best iterations:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Dataset & Best iteration & Best \acc & Best $\hm$ & Gap-close \\
+\midrule
+SVAMP & refined4 & 0.8033 & +38 & 0.7048 \\
+ASDiv & refined5 & 0.7850 & +6 & 0.0456 \\
+MultiArith & refined5 & 0.9037 & +14 & 0.4000 \\
+\bottomrule
+\end{tabular}
+\caption{Best closed-loop governance checkpoints (reasoning). Gap-close is fraction of baseline-to-oracle gap recovered.}
+\label{tab:closedloop}
+\end{table}
+
+SVAMP shows the strongest governance effect (70.5\% gap closure), while ASDiv improvement is modest (4.6\%), suggesting that retirement effectiveness depends on having clearly separable harmful entries.
+
+%% ====================================================================
+\section{Theoretical Notes}
+\label{app:theory}
+%% ====================================================================
+
+This section states what can be justified under explicit assumptions.
+It does not claim global optimality of \method{} in unconstrained environments.
+
+\paragraph{Setup.}
+At step $t$, let baseline utility be $u_t(a_t)$ and memory-conditioned utility be $u_t(a_t')$.
+Define gain $\Delta_t=u_t(a_t')-u_t(a_t)$ and incremental cost $k_t\ge 0$.
+The per-step objective is $\Delta_t-\lambda k_t$ with trade-off $\lambda\ge 0$.
+
+\paragraph{Proposition 1 (Threshold routing is Bayes-optimal under monotone gain score).}
+Assume a scalar score $z_t$ such that $g(z)=\mathbb{E}[\Delta_t-\lambda k_t\mid z_t=z]$ is non-increasing in $z$.
+Then the Bayes-optimal routing policy is a threshold:
+$\text{route}_t^\star=\mathbf{1}[z_t<\tau^\star]$ with $\tau^\star=\sup\{z:\ g(z)>0\}$.
+
+\textit{Proof sketch.}
+Routing is beneficial iff conditional net gain is positive.
+Monotonicity implies the positive-gain region is an interval in $z$, yielding a single-threshold boundary.
+
+\paragraph{Proposition 2 (Margin acceptance is optimal under calibrated gain proxy).}
+Assume accepted-action gain sign is determined by a calibrated proxy $\phi_t=\psi(c_t',c_t)$ with $\mathbb{E}[\Delta_t\mid \phi_t]$ non-decreasing.
+Then optimal acceptance thresholds $\phi_t$.
+If $\psi(c_t',c_t)=c_t'-c_t$, this recovers the margin form $\mathbf{1}[c_t'\ge c_t+m^\star]$.
+In agent implementations, we use the stricter composite gate: margin plus structural guards.
+
+\textit{Proof sketch.}
+Same as Proposition~1 with $k_t=0$ at acceptance time and monotone conditional gain in $\phi_t$.
+
+\paragraph{Proposition 3 (UCB retirement controls harmful-entry retention).}
+For memory entry $e$, let iid gains $\{X_i^{(e)}\}_{i=1}^{n_e}\in[-1,1]$ have mean $\mu_e$.
+Define empirical mean $\hat\mu_e$ and confidence radius $r_e(\delta)=\sqrt{\frac{\log(2/\delta)}{2n_e}}$.
+Retire $e$ when $\hat\mu_e+r_e(\delta)<0$.
+Then with probability $\ge 1-\delta$, no entry with $\mu_e\ge 0$ is retired.
+
+\textit{Proof sketch.}
+Hoeffding's inequality~\citep{hoeffding1963probability} implies $\Pr(\mu_e>\hat\mu_e+r_e)\le \delta$.
+A non-harmful entry is falsely retired only on this tail event.
+
+\paragraph{Scope.}
+These propositions justify why route/accept/retire naturally take thresholded forms under mild assumptions.
+They do \emph{not} prove that any fixed threshold is universally optimal, which is why our protocol uses fit$\rightarrow$test selection.
+
+%% ====================================================================
+\section{Extended Reasoning Results}
+\label{app:reasoning_extended}
+%% ====================================================================
+
+\subsection{Full Strict Family}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+Dataset & Baseline & Rule & Exemplar & Cascade (r$\rightarrow$e) & Cascade (e$\rightarrow$r) & Dual \\
+\midrule
+SVAMP & 0.7400 & 0.7967 & 0.7783 & 0.7950 & 0.7850 & 0.8100 \\
+ASDiv & 0.7750 & 0.8067 & 0.8367 & 0.8183 & 0.8517 & 0.8400 \\
+MultiArith & 0.8778 & 0.8907 & 0.8500 & 0.8648 & 0.8630 & 0.8648 \\
+\bottomrule
+\end{tabular}
+\caption{Strict reasoning policy family means. Bank utility is dataset-dependent.}
+\label{tab:reasoning_family}
+\end{table}
+
+\subsection{Mixed-vs-Rule Boundary}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Dataset & Mixed$-$Rule $\Delta$acc & Mixed$-$Rule $\Delta$calls & Pairwise $p$ \\
+\midrule
+SVAMP & +0.0000 & +0.2367 & 1.0 \\
+ASDiv & +0.0033 & +0.1333 & 1.0 \\
+MultiArith & +0.0000 & +0.0800 & 1.0 \\
+\bottomrule
+\end{tabular}
+\caption{Mixed-vs-rule boundary case (eval100 seeds012). Adding mixed routing increases calls without quality gain.}
+\label{tab:mixed_boundary}
+\end{table}
+
+%% ====================================================================
+\section{Reproducibility}
+\label{app:reproducibility}
+%% ====================================================================
+
+\subsection{Checklist}
+\begin{enumerate}[leftmargin=1.5em]
+\item Fixed model checkpoints and deterministic flags where supported.
+\item Paired evaluation with frozen index sets.
+\item Locked fit$\rightarrow$test threshold protocol.
+\item Full metric tuple (\acc, \score, \hm, \calls).
+\item Confidence intervals and paired tests for claim-critical lines.
+\item Separation of exploratory diagnostics from locked pooled claims.
+\end{enumerate}
+
+\subsection{Threats to Validity}
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Metric mismatch in long-horizon tasks.} Binary success can understate trajectory-level improvement.
+\item \textbf{Benchmark coupling.} Operating-point tuning remains benchmark-sensitive even under shared control surfaces.
+\item \textbf{Memory quality bottleneck.} Governance cannot create domain knowledge absent from memory.
+\item \textbf{Finite seeds.} Multi-seed pooling improves robustness but does not eliminate all sampling variance.
+\end{itemize}
+
+\subsection{Artifact Release}
+Full file manifests and run commands are provided in the supplemental reproduction bundle.

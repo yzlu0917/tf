@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E3",
+    "experience": "Break down genuinely multi-step problems into smaller steps and verify each intermediate calculation.",
+    "when": [
+      "multiple dependent operations",
+      "one calculation feeds the next",
+      "staged quantity or distance changes"
+    ],
+    "when_not": [
+      "single equal-sharing division",
+      "single subtraction from a total",
+      "single sale or remainder calculation"
+    ],
+    "tags": [
+      "multi-step",
+      "intermediate-check",
+      "staged-reasoning"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E23",
+    "experience": "Break down genuinely multi-step problems into smaller steps and verify each intermediate calculation.",
+    "when": [
+      "multiple dependent operations",
+      "one calculation feeds the next",
+      "staged quantity or distance changes"
+    ],
+    "when_not": [
+      "single equal-sharing division",
+      "single subtraction from a total",
+      "single sale or remainder calculation"
+    ],
+    "tags": [
+      "multi-step",
+      "intermediate-check",
+      "staged-reasoning"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E42",
+    "experience": "Divide a total cost equally only when the problem is explicitly about sharing money or cost between parties.",
+    "when": [
+      "money or cost shared equally",
+      "equal split between people",
+      "total cost divided across parties"
+    ],
+    "when_not": [
+      "unit conversion problems",
+      "counting objects rather than costs",
+      "non-money quantity splitting"
+    ],
+    "tags": [
+      "cost-sharing",
+      "equal-split",
+      "money-only"
+    ]
+  }
+]

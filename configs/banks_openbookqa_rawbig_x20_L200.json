@@ -1,0 +1,33 @@
+{
+  "banks": [
+    {
+      "name": "rule_plain",
+      "kind": "rule",
+      "experiences_json": "artifacts/exp_lib_raw_big_x20.json",
+      "experience_limit": 200,
+      "retrieval_top_k": 5,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": false,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "blacklist_json": null
+    },
+    {
+      "name": "rule_trigf_loose",
+      "kind": "rule",
+      "experiences_json": "artifacts/exp_lib_raw_big_x20.json",
+      "experience_limit": 200,
+      "retrieval_top_k": 5,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": true,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "blacklist_json": null
+    }
+  ]
+}
+

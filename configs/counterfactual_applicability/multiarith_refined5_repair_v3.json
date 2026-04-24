@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "When multiple categories share the same amount per group, total the number of groups first, then multiply by the shared amount per group before any later step.",
+    "when": [
+      "two or more categories have the same amount per group",
+      "the total from repeated groups must be computed before another operation",
+      "equal groups across categories or item types are being counted"
+    ],
+    "when_not": [
+      "some items are removed before grouping is applied",
+      "the question asks for containers, shelves, or groups needed after subtraction",
+      "the story is about money left after spending"
+    ],
+    "tags": [
+      "sum-groups-then-multiply",
+      "shared-per-group",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Use price times quantity only when a genuine per-item price and a purchased quantity are both given and the target is total cost.",
+    "when": [
+      "a money price per item is given",
+      "a purchase quantity is given",
+      "the target asks for total cost before later adjustment"
+    ],
+    "when_not": [
+      "the numbers describe counts, tickets, rides, or furniture pieces",
+      "the target asks how many groups or containers are needed",
+      "the story asks for money left after spending"
+    ],
+    "tags": [
+      "price-times-quantity",
+      "money-only",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Convert units to a total quantity only when items per unit are explicitly given and that total is needed before any later operation.",
+    "when": [
+      "items per box, pack, or unit are given",
+      "a total quantity must be formed from units first",
+      "unit conversion is an intermediate step before the final target"
+    ],
+    "when_not": [
+      "the task asks for leftover quantity after some are used",
+      "the task asks for number of shelves, groups, or trips after subtraction",
+      "no explicit items-per-unit conversion is required"
+    ],
+    "tags": [
+      "unit-conversion-first",
+      "intermediate-total",
+      "repair"
+    ]
+  }
+]

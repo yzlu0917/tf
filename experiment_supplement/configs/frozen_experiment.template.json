@@ -1,0 +1,21 @@
+{
+  "task_name": "api_test_case_generation",
+  "model_name": "fill_after_dev",
+  "dataset_manifest": "data/raw/manifest.json",
+  "dev_file": "data/processed/dev.jsonl",
+  "test_file": "data/processed/test.jsonl",
+  "schema_path": "configs/test_case_schema.json",
+  "scoring_config": "configs/scoring_rules.yaml",
+  "baseline_prompt": "prompts/baseline.txt",
+  "retry_prompt": "prompts/retry.txt",
+  "tag_second_pass_prompt": "prompts/tag_second_pass.txt",
+  "memory_bank_files": [
+    "memory_bank/rules.jsonl",
+    "memory_bank/exemplars.jsonl",
+    "memory_bank/errors.jsonl"
+  ],
+  "tau": -0.7,
+  "accept_margin": 0.02,
+  "top_k": 3,
+  "notes": "Freeze this after dev and do not modify for test."
+}

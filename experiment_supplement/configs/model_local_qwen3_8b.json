@@ -1,0 +1,6 @@
+{
+  "provider": "local_hf",
+  "model_path": "/cephfs/shared/hf_cache/hub/Qwen3-8B",
+  "torch_dtype": "bfloat16",
+  "enable_thinking": false
+}

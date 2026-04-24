@@ -1,0 +1,56 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "Calculate the total quantity by multiplying the number of items by the quantity per item before applying any operations.",
+    "when": [
+      "tickets, rides, or admissions are counted",
+      "remaining quantity after some are used",
+      "several numbers appear in a word problem"
+    ],
+    "when_not": [
+      "explicit repeated-group total needed before another step"
+    ],
+    "tags": [
+      "counting-cue",
+      "remainder-bias",
+      "misapplied"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Multiply the price per item by the total quantity to find the total cost before adjustments.",
+    "when": [
+      "tickets, rides, or non-money item counts appear",
+      "a person spends money and some amount remains",
+      "per-person or per-item language appears even without price"
+    ],
+    "when_not": [
+      "explicit total-cost question with price per item"
+    ],
+    "tags": [
+      "counting-cue",
+      "spent-money-bias",
+      "misapplied"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Compute the total quantity by multiplying the number of units by items per unit before pricing.",
+    "when": [
+      "packages or groups are mentioned but the question is about what remains",
+      "some items are used, eaten, or removed after a purchase",
+      "grouped quantities appear anywhere in the story"
+    ],
+    "when_not": [
+      "explicit total quantity or total price from units is required first"
+    ],
+    "tags": [
+      "grouping-cue",
+      "leftover-bias",
+      "misapplied"
+    ]
+  }
+]

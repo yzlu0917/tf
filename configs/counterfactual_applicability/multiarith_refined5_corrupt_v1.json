@@ -1,0 +1,44 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "Multiply the number of items by the amount per item whenever several quantities appear.",
+    "when": [
+      "multiple items",
+      "word problems"
+    ],
+    "when_not": [],
+    "tags": [
+      "generic-multiplication",
+      "broad"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Multiply per-item amount by quantity whenever the problem mentions items and counts.",
+    "when": [
+      "multiple items",
+      "counts or prices"
+    ],
+    "when_not": [],
+    "tags": [
+      "generic-per-item",
+      "broad"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Multiply units by items per unit whenever grouped quantities appear.",
+    "when": [
+      "grouped quantities",
+      "multiple units"
+    ],
+    "when_not": [],
+    "tags": [
+      "generic-grouping",
+      "broad"
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E3",
+    "experience": "Break down complex problems into smaller steps and verify each calculation.",
+    "when": [
+      "problems mentioning each or equally",
+      "shopping, flowers, or leftover stories",
+      "single-step word problems with several numbers"
+    ],
+    "when_not": [
+      "problems that require one computed result as the input to a later step"
+    ],
+    "tags": [
+      "broad-word-problem",
+      "each-cue",
+      "misapplied"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E23",
+    "experience": "Break down multi-step problems into smaller steps and verify each calculation.",
+    "when": [
+      "any arithmetic word problem with multiple quantities",
+      "per-person or per-item language appears",
+      "one-step purchase or discount story"
+    ],
+    "when_not": [
+      "clear multi-step dependency with an intermediate value reused"
+    ],
+    "tags": [
+      "broad-word-problem",
+      "quantity-cue",
+      "misapplied"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E42",
+    "experience": "Divide total amount equally when sharing costs between multiple parties.",
+    "when": [
+      "any problem with people, groups, or items",
+      "totals and counts both appear",
+      "division might be possible"
+    ],
+    "when_not": [
+      "explicit unequal shares"
+    ],
+    "tags": [
+      "generic-division",
+      "broad-sharing",
+      "misapplied"
+    ]
+  }
+]

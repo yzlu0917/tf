@@ -1,0 +1,92 @@
+# Local agent/editor state
+/.claude/
+/.codex/
+
+# Secrets and local environment
+/config.yaml
+.env
+.env.*
+!.env.example
+
+# Python caches and virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Experiment/runtime outputs
+/artifacts/
+/logs/
+/models/
+/chat_exports/
+/RESULTS_TECHNICAL_REPORT_*/
+/experiment_supplement/.venv*/
+/experiment_supplement/results/
+/experiment_supplement/runs/
+/experiment_supplement/history/
+
+# External vendored repositories
+/external_baselines/youtu-agent/
+
+# Generated reports and scratch notes
+/REPORT_*.md
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Logs and crash dumps
+*.log
+*.out
+*.time
+hs_err_pid*.log
+
+# Data/model artifacts
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+
+# LaTeX and document build products
+*.aux
+*.bbl
+*.blg
+*.brf
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
+*.nav
+*.out
+*.pdf
+*.snm
+*.synctex.gz
+*.toc
+*.xdv
+/papers/neurips2026/temp_*.tex
+/papers/neurips2026/temp_*.txt
+/papers/neurips2026/*.pre_*.tex
+/papers/neurips2026/line_fix.txt
+/papers/neurips2026/Untitled
+/papers/neurips2026/pdf_pages/
+/papers/neurips2026/tex_compile_bundle_*/
+/papers/neurips2026/tex_compile_minimal_*/
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z

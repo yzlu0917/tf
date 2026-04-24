@@ -1,0 +1,50 @@
+\documentclass{article}
+
+% Chinese entry file. Prefer XeLaTeX or LuaLaTeX for compilation.
+% If the official NeurIPS style file is available, default to anonymous review mode.
+% For an arXiv/preprint build, change this to \usepackage[preprint]{neurips_2025}.
+% For camera-ready, change this to \usepackage[final]{neurips_2025}.
+\IfFileExists{neurips_2025.sty}{
+  \usepackage{neurips_2025}
+}{
+  \usepackage[a4paper,margin=1in]{geometry}
+}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\graphicspath{{figures/}}
+
+\setmainfont{Latin Modern Roman}
+\setmonofont{Latin Modern Mono}
+\setCJKmainfont[Script=Default,AutoFakeBold=2,AutoFakeSlant=0.2]{WenQuanYi Zen Hei}
+\setCJKsansfont[Script=Default,AutoFakeBold=2]{WenQuanYi Zen Hei}
+\setCJKmonofont[Script=Default]{WenQuanYi Zen Hei Mono}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\urlstyle{tt}
+
+\title{何时应该应用记忆？面向记忆增强 LLM 系统与智能体的无训练适用性治理}
+\author{Anonymous Authors}
+\date{}
+
+\newcommand{\method}{TAG}
+\newcommand{\pp}{\mathrm{pp}}
+\newcommand{\hm}{\text{Help}-\text{Hurt}}
+\newcommand{\acc}{\text{Acc}}
+\newcommand{\score}{\text{Score}}
+\newcommand{\calls}{\text{Calls/Q}}
+
+\begin{document}
+\input{main_body_new_zh}
+\end{document}

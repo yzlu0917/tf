@@ -1,0 +1,19 @@
+{
+  "banks": [
+    {
+      "name": "rule_eqg_v2_L200",
+      "kind": "rule",
+      "experiences_json": "artifacts/tfgrpo_invabs_g2_t300_e1_s0_think32_digits_bias1000_stop8_temp1.2/experiences_eqg_v2.json",
+      "experience_limit": 200,
+      "retrieval_top_k": 5,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": false,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "blacklist_json": null
+    }
+  ]
+}
+

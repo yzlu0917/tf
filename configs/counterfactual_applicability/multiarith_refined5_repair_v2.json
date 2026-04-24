@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "Calculate the total quantity by multiplying the number of items by the quantity per item before applying any operations.",
+    "when": [
+      "equal groups must be totaled before a later subtraction or comparison",
+      "number of groups and amount per group are both given",
+      "the question needs the total from repeated groups"
+    ],
+    "when_not": [
+      "remaining tickets, rides, or items after some are used",
+      "money-left-after-buying question",
+      "single total already given"
+    ],
+    "tags": [
+      "group-times-size",
+      "total-before-subtract",
+      "anti-remainder"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Multiply the price per item by the total quantity to find the total cost before adjustments.",
+    "when": [
+      "money price per item is given",
+      "quantity purchased is given",
+      "the question asks for total cost before any adjustment"
+    ],
+    "when_not": [
+      "tickets, rides, or other non-money counts",
+      "remaining money after spending",
+      "no per-item price is given"
+    ],
+    "tags": [
+      "price-times-quantity",
+      "money-cost",
+      "anti-counting"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Compute the total quantity by multiplying the number of units by items per unit before pricing.",
+    "when": [
+      "packages, boxes, or units must be converted to a total quantity",
+      "items per unit is given and total quantity or price is needed",
+      "total from units comes before any later operation"
+    ],
+    "when_not": [
+      "leftover quantity after some are used",
+      "money-left-after-spending question",
+      "single item or fixed total with no unit conversion"
+    ],
+    "tags": [
+      "units-times-items",
+      "total-quantity",
+      "anti-remainder"
+    ]
+  }
+]

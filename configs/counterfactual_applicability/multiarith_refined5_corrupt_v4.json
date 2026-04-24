@@ -1,0 +1,56 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "When a story mentions groups or packing, use the large total and the group number directly before accounting for anything that was removed, wilted, or spent.",
+    "when": [
+      "groups, bouquets, rides, shelves, or packing are mentioned",
+      "a total quantity and a group size both appear",
+      "the story includes removal, wilting, spending, or leftovers"
+    ],
+    "when_not": [
+      "there is no total quantity and no group size in the story"
+    ],
+    "tags": [
+      "pre-subtraction-grouping",
+      "surface-group-cue",
+      "corrupt"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Treat any per-item, per-member, or per-group number as a multiplication cue, even when the task is really asking for how many equal groups can be formed after subtraction.",
+    "when": [
+      "a per-item, per-member, or per-group number appears",
+      "the story contains several quantities and a leftover step",
+      "there are objects, members, tickets, flowers, or shelves to reason about"
+    ],
+    "when_not": [
+      "there is no repeated numeric cue at all"
+    ],
+    "tags": [
+      "surface-multiply",
+      "leftover-confound",
+      "corrupt"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Convert any leftover quantity into a direct total or group operation immediately, without first deciding whether the remaining quantity should be divided or multiplied.",
+    "when": [
+      "something remains after spending, wilting, or removal",
+      "a fixed cost, capacity, or per-group amount appears",
+      "the story contains a leftover quantity plus another number"
+    ],
+    "when_not": [
+      "nothing remains after any operation"
+    ],
+    "tags": [
+      "leftover-shortcut",
+      "underdifferentiated-grouping",
+      "corrupt"
+    ]
+  }
+]

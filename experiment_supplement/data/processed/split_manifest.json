@@ -1,0 +1,57 @@
+{
+  "input_dir": "experiment_supplement/data/raw/tmforum",
+  "n_raw_files": 8,
+  "n_usable_operations": 221,
+  "dev_size": 40,
+  "test_size": 100,
+  "files": [
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml",
+      "status": "ok",
+      "operations": 59,
+      "kept": 59
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF622-ProductOrdering-v5.0.0.oas.yaml",
+      "status": "ok",
+      "operations": 21,
+      "kept": 21
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF629-Customer_Management-v5.0.1.oas.yaml",
+      "status": "ok",
+      "operations": 12,
+      "kept": 12
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF632-Party_Management-v5.0.0.oas.yaml",
+      "status": "ok",
+      "operations": 20,
+      "kept": 20
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF638-Service_Inventory_Management-v5.0.0.oas.yaml",
+      "status": "ok",
+      "operations": 12,
+      "kept": 12
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF641-ServiceOrdering-v4.1.0.swagger.json",
+      "status": "ok",
+      "operations": 20,
+      "kept": 20
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF648-Quote-v4.0.0.swagger.json",
+      "status": "ok",
+      "operations": 12,
+      "kept": 12
+    },
+    {
+      "source_file": "experiment_supplement/data/raw/tmforum/TMF666-Account_Management-v5.0.0.oas.yaml",
+      "status": "ok",
+      "operations": 65,
+      "kept": 65
+    }
+  ]
+}

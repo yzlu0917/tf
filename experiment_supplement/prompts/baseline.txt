@@ -1,0 +1,28 @@
+You are generating API automated test cases for one OpenAPI operation.
+
+Return JSON only.
+The output must satisfy this schema:
+{schema_text}
+
+Sample ID: {sample_id}
+
+API operation:
+{api_spec_json}
+
+Business context:
+{business_context}
+
+Constraints:
+{constraints_bullets}
+
+Required test categories when justified by the spec:
+{required_categories}
+
+Requirements:
+- Do not invent undocumented paths, methods, parameters, auth schemes, or status codes.
+- Each test case must include request, oracles, coverage_tags, and evidence.
+- Evidence should cite spec elements like parameter:name, response:200, security:bearerAuth.
+- Keep the suite compact but cover the required categories.
+- Prefer 2 to 4 test cases unless the spec is unusually rich.
+- For large request bodies, include only the minimal body fields needed for the test intent instead of reproducing a full example payload.
+- Avoid copying long example objects from the spec.

@@ -1,0 +1,73 @@
+% auto-generated
+\section{Full Significance Ledger (Reasoning)}
+\begin{longtable}{p{7.2cm}rrrrr}\toprule
+Comparison & $\Delta$acc & CI$_{lo}$ & CI$_{hi}$ & McNemar $p$ & $\hm$\\\midrule\endfirsthead
+\toprule Comparison & $\Delta$acc & CI$_{lo}$ & CI$_{hi}$ & McNemar $p$ & $\hm$\\\midrule\endhead
+asdiv cascade exemplar then rule vs baseline & +0.0767 & +0.0550 & +0.1000 & 3.8e-11 & +46\\
+asdiv curated gate vs baseline & -0.0267 & -0.0533 & -0.0017 & 0.0599 & -16\\
+asdiv exemplar choose vs baseline & +0.0617 & +0.0417 & +0.0817 & 7.84e-10 & +37\\
+asdiv refined4 gate vs baseline & -0.0250 & -0.0517 & +0.0000 & 0.0722 & -15\\
+asdiv refined5 gate vs baseline & +0.0100 & -0.0133 & +0.0333 & 0.488 & +6\\
+asdiv refined5 vs curated & +0.0367 & +0.0133 & +0.0600 & 0.00384 & +22\\
+asdiv refined5 vs refined4 & +0.0350 & +0.0117 & +0.0583 & 0.0046 & +21\\
+asdiv retry vs baseline & +0.0000 & +0.0000 & +0.0000 & 1 & +0\\
+asdiv rule choose vs baseline & +0.0317 & +0.0133 & +0.0500 & 0.000878 & +19\\
+multiarith curated gate vs baseline & +0.0148 & -0.0074 & +0.0389 & 0.28 & +8\\
+multiarith exemplar choose vs baseline & -0.0278 & -0.0463 & -0.0111 & 0.0026 & -15\\
+multiarith refined4 gate vs baseline & +0.0093 & -0.0148 & +0.0333 & 0.542 & +5\\
+multiarith refined5 gate vs baseline & +0.0259 & +0.0056 & +0.0481 & 0.0288 & +14\\
+multiarith refined5 vs curated & +0.0111 & -0.0056 & +0.0296 & 0.307 & +6\\
+multiarith refined5 vs refined4 & +0.0167 & +0.0037 & +0.0315 & 0.0352 & +9\\
+multiarith retry vs baseline & +0.0019 & -0.0222 & +0.0259 & 1 & +1\\
+multiarith rule choose vs baseline & +0.0130 & -0.0019 & +0.0278 & 0.143 & +7\\
+svamp curated gate vs baseline & +0.0567 & +0.0333 & +0.0817 & 8.22e-06 & +34\\
+svamp dual choose vs baseline & +0.0700 & +0.0433 & +0.0983 & 9.67e-07 & +42\\
+svamp exemplar choose vs baseline & +0.0383 & +0.0167 & +0.0617 & 0.0014 & +23\\
+svamp refined4 gate vs baseline & +0.0633 & +0.0367 & +0.0917 & 5.85e-06 & +38\\
+svamp refined5 gate vs baseline & +0.0633 & +0.0383 & +0.0900 & 1.21e-06 & +38\\
+svamp refined5 vs curated & +0.0067 & -0.0117 & +0.0250 & 0.585 & +4\\
+svamp refined5 vs refined4 & +0.0000 & -0.0133 & +0.0133 & 1 & +0\\
+svamp retry vs baseline & +0.0000 & +0.0000 & +0.0000 & 1 & +0\\
+svamp rule choose vs baseline & +0.0567 & +0.0333 & +0.0817 & 8.22e-06 & +34\\
+\bottomrule\end{longtable}
+
+\section{Cross-Benchmark Claim Table (Extended)}
+\begin{table}[h]\centering\small\begin{tabular}{p{4.4cm}rrrrrr}\toprule
+Comparison & $n$ & $\Delta$acc & CI$_{lo}$ & CI$_{hi}$ & $\Delta$score & $\Delta$calls\\\midrule
+webshop\_hg0\_test old->v3 & 900 & +0.0122 & +0.0022 & +0.0233 & +0.3681 & -0.8300\\
+webshop\_hg0\_test old->v4b & 900 & +0.0167 & +0.0044 & +0.0289 & +0.3791 & -0.6578\\
+webshop\_hg0\_test old->v4h & 900 & +0.0156 & +0.0044 & +0.0267 & +0.3722 & -0.7456\\
+scienceworld\_test scoreprior\_m0->adaptiveb14 & 600 & +0.0017 & +0.0000 & +0.0050 & +1.0633 & -0.9117\\
+\bottomrule\end{tabular}\caption{Extended pooled paired claims used in this paper.}\end{table}
+
+\section{WebShop Family Detail ($n=900$)}
+\begin{table}[h]\centering\small\begin{tabular}{lrrrrrrrr}\toprule
+Policy & acc & score & calls & $\Delta$acc & $\hm$ & routed/Q & accepted/Q & invalid/Q\\\midrule
+old & 0.0667 & 3.6355 & 9.6978 & +0.0000 & +0 & 0.0000 & 0.0000 & 0.0000\\
+v3 & 0.0789 & 4.0036 & 8.8678 & +0.0122 & +11 & 0.8500 & 0.4678 & 0.4111\\
+v4b & 0.0833 & 4.0145 & 9.0400 & +0.0167 & +15 & 0.8622 & 0.5311 & 0.4122\\
+v4h & 0.0822 & 4.0077 & 8.9522 & +0.0156 & +14 & 0.8544 & 0.4889 & 0.4111\\
+\bottomrule\end{tabular}\caption{Full WebShop family metrics beyond headline deltas.}\end{table}
+
+\section{WebShop Mechanism Slice Detail ($n=300$)}
+\begin{table}[h]\centering\small\begin{tabular}{lrrrrrrrr}\toprule
+Policy & acc & score & calls & $\Delta$acc & CI$_{lo}$ & CI$_{hi}$ & $\hm$ & McNemar $p$\\\midrule
+v4b & 0.0700 & 3.9260 & 9.2633 & +0.0000 & +0.0000 & +0.0000 & +0 & 1\\
+v7u & 0.0800 & 3.9319 & 9.4967 & +0.0100 & +0.0000 & +0.0233 & +3 & 0.25\\
+v7u\_bmax1 & 0.0833 & 3.9226 & 9.3933 & +0.0133 & +0.0033 & +0.0267 & +4 & 0.125\\
+\bottomrule\end{tabular}\caption{Mechanism slice showing v4b, v7u, and v7u\_bmax1 operating points.}\end{table}
+
+\section{Paired Seed-Level Breakdowns for Mechanism Contrasts}
+\begin{table}[h]\centering\small\begin{tabular}{lrrrrrr}\toprule
+Contrast & Seed idx & n & $\Delta$acc & help & hurt & McNemar $p$\\\midrule
+v4b->v7u & 0 & 100 & +0.0000 & 0 & 0 & 1\\
+v4b->v7u & 1 & 100 & +0.0100 & 1 & 0 & 1\\
+v4b->v7u & 2 & 100 & +0.0200 & 2 & 0 & 0.5\\
+v4b->v7u\_bmax1 & 0 & 100 & +0.0000 & 0 & 0 & 1\\
+v4b->v7u\_bmax1 & 1 & 100 & +0.0100 & 1 & 0 & 1\\
+v4b->v7u\_bmax1 & 2 & 100 & +0.0300 & 3 & 0 & 0.25\\
+v7u->v7u\_bmax1 & 0 & 100 & +0.0000 & 0 & 0 & 1\\
+v7u->v7u\_bmax1 & 1 & 100 & +0.0000 & 0 & 0 & 1\\
+v7u->v7u\_bmax1 & 2 & 100 & +0.0100 & 1 & 0 & 1\\
+\bottomrule\end{tabular}\caption{Seed-level paired diagnostics for the WebShop mechanism chain.}\end{table}
+

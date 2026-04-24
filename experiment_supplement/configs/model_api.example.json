@@ -1,0 +1,10 @@
+{
+  "base_url": "https://api.openai.com/v1",
+  "api_key_env": "OPENAI_API_KEY",
+  "model_env": "OPENAI_MODEL",
+  "model": "gpt-4o-mini",
+  "supports_logprobs": true,
+  "supports_response_format_json": true,
+  "timeout_s": 180,
+  "extra_headers": {}
+}

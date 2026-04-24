@@ -1,0 +1,19 @@
+{
+  "banks": [
+    {
+      "name": "exemplar_asdiv_fit20_seed0",
+      "kind": "exemplar",
+      "experiences_json": "artifacts/exp_lib_asdiv_exemplars_fit20_seed0.json",
+      "experience_limit": 20,
+      "retrieval_top_k": 1,
+      "retrieval_dedup": true,
+      "retrieval_tag_filter": false,
+      "retrieval_trigger_filter": false,
+      "retrieval_trigger_filter_mode": "loose",
+      "retrieval_trigger_backfill": false,
+      "retrieval_min_score": null,
+      "blacklist_json": null
+    }
+  ]
+}
+

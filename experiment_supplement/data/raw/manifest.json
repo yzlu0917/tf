@@ -1,0 +1,82 @@
+[
+  {
+    "source": "tmforum",
+    "repo": "TMF620_ProductCatalog",
+    "filename": "TMF620-Product_Catalog_Management-v5.0.0.oas.yaml",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF620_ProductCatalog/main/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml",
+    "download_date": "2026-03-20",
+    "sha256": "a84bc2e456b611c5f2fe3cb82a7f5d6b68e9589a43bcdbe8b5c0a0c3a7429351",
+    "bytes": 591221,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF620-Product_Catalog_Management-v5.0.0.oas.yaml"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF622_ProductOrder",
+    "filename": "TMF622-ProductOrdering-v5.0.0.oas.yaml",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF622_ProductOrder/main/TMF622-ProductOrdering-v5.0.0.oas.yaml",
+    "download_date": "2026-03-20",
+    "sha256": "833d15f23c6e79c43594e68a236821669f1257426dedf51111e98fccdf30a3ba",
+    "bytes": 505872,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF622-ProductOrdering-v5.0.0.oas.yaml"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF629_CustomerManagement",
+    "filename": "TMF629-Customer_Management-v5.0.1.oas.yaml",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF629_CustomerManagement/main/TMF629-Customer_Management-v5.0.1.oas.yaml",
+    "download_date": "2026-03-20",
+    "sha256": "fb55f75e317af1ed6e51e484d126e57399e6e1587ad655eda0d47a7f9365a737",
+    "bytes": 187382,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF629-Customer_Management-v5.0.1.oas.yaml"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF632_PartyManagement",
+    "filename": "TMF632-Party_Management-v5.0.0.oas.yaml",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF632_PartyManagement/main/TMF632-Party_Management-v5.0.0.oas.yaml",
+    "download_date": "2026-03-20",
+    "sha256": "629e0236773c10ddade53598bd3d3c254f0e097e6e5c178aa51eeb8b297aecc2",
+    "bytes": 274757,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF632-Party_Management-v5.0.0.oas.yaml"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF638_ServiceInventory",
+    "filename": "TMF638-Service_Inventory_Management-v5.0.0.oas.yaml",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF638_ServiceInventory/main/TMF638-Service_Inventory_Management-v5.0.0.oas.yaml",
+    "download_date": "2026-03-20",
+    "sha256": "faec2d4b3e551db65cf4a4c1a803534e876f28649f2a2d92ed8297968070a551",
+    "bytes": 321868,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF638-Service_Inventory_Management-v5.0.0.oas.yaml"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF641_ServiceOrder",
+    "filename": "TMF641-ServiceOrdering-v4.1.0.swagger.json",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF641_ServiceOrder/main/TMF641-ServiceOrdering-v4.1.0.swagger.json",
+    "download_date": "2026-03-20",
+    "sha256": "4509e2416cc6f27c011fdf9492e14be16a8c1cfc887c3686331401c3251aa507",
+    "bytes": 181776,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF641-ServiceOrdering-v4.1.0.swagger.json"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF648_QuoteManagement",
+    "filename": "TMF648-Quote-v4.0.0.swagger.json",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF648_QuoteManagement/main/TMF648-Quote-v4.0.0.swagger.json",
+    "download_date": "2026-03-20",
+    "sha256": "c5548cb2ff62fdf4bfd5dfbe3f5f9ce97132f843d51488fb5a4a37334eac039b",
+    "bytes": 151129,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF648-Quote-v4.0.0.swagger.json"
+  },
+  {
+    "source": "tmforum",
+    "repo": "TMF666_AccountManagement",
+    "filename": "TMF666-Account_Management-v5.0.0.oas.yaml",
+    "url": "https://raw.githubusercontent.com/tmforum-apis/TMF666_AccountManagement/main/TMF666-Account_Management-v5.0.0.oas.yaml",
+    "download_date": "2026-03-20",
+    "sha256": "a0cfbd1497fea9648bb7a204e2a32fe6351267e3f7ed9bf99f17cb6ea08c997b",
+    "bytes": 381093,
+    "local_path": "/cephfs/luyanzhen/research/experiment_supplement/data/raw/tmforum/TMF666-Account_Management-v5.0.0.oas.yaml"
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E81",
+    "experience": "If some items are lost or removed before packing into equal groups, subtract the loss first, then divide by the group size to get the number of groups, bouquets, rides, or shelves.",
+    "when": [
+      "some items are removed before grouping or packing",
+      "the question asks how many equal groups, bouquets, rides, or shelves can be made",
+      "a remaining quantity must be divided by a group size or capacity"
+    ],
+    "when_not": [
+      "the remaining entities each contribute points, cost, or time and should be multiplied",
+      "multiple categories share the same amount per member or item",
+      "the task asks for total points, total cost, or total time rather than number of groups"
+    ],
+    "tags": [
+      "subtract-then-divide",
+      "group-count-after-loss",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E87",
+    "experience": "Use price or value times quantity only when a true per-item value is given and the target is a total amount, not a number of groups after subtraction.",
+    "when": [
+      "a money price, ticket value, or points per member is given",
+      "a remaining or present quantity must each contribute the same value",
+      "the target asks for a total amount of points, tickets used, or cost"
+    ],
+    "when_not": [
+      "the target asks for bouquets, rides, shelves, or other equal groups",
+      "a remaining quantity must be divided by capacity",
+      "the story is really about how many groups can be formed"
+    ],
+    "tags": [
+      "value-times-quantity",
+      "total-after-subtract",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E65",
+    "experience": "Convert remaining resources into equal groups only after subtracting what was used, then divide by the cost, capacity, or items per group.",
+    "when": [
+      "money, tickets, or items remain after some are used",
+      "the question asks how many equal-cost or equal-size groups can be afforded or formed",
+      "a leftover quantity must be divided by a fixed per-group amount"
+    ],
+    "when_not": [
+      "the target asks for a total value from repeated members or items",
+      "the correct step is multiply remaining entities by a per-entity value",
+      "no leftover quantity is being partitioned into groups"
+    ],
+    "tags": [
+      "leftover-then-divide",
+      "capacity-after-subtract",
+      "repair"
+    ]
+  }
+]

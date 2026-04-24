@@ -1,0 +1,62 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E3",
+    "experience": "Break down complex problems into smaller steps and verify each calculation.",
+    "when": [
+      "staged quantity changes across steps",
+      "one intermediate result feeds the next",
+      "distance, count, or amount changes over time"
+    ],
+    "when_not": [
+      "single equal-sharing division",
+      "single subtraction from a total",
+      "one-step price or remainder calculation"
+    ],
+    "tags": [
+      "multi-step",
+      "intermediate-result",
+      "staged-change"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E23",
+    "experience": "Break down multi-step problems into smaller steps and verify each calculation.",
+    "when": [
+      "two or more dependent arithmetic steps",
+      "combine or compare quantities after an intermediate computation",
+      "multi-step distance, rate, or measure problem"
+    ],
+    "when_not": [
+      "single equal-sharing division",
+      "single leftover calculation",
+      "one-step cost or discount computation"
+    ],
+    "tags": [
+      "multi-step",
+      "dependent-steps",
+      "verification"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E42",
+    "experience": "Divide total amount equally when sharing costs between multiple parties.",
+    "when": [
+      "a known total is shared equally across people or groups",
+      "equal amount per recipient is asked",
+      "same-share division with no remainder rule change"
+    ],
+    "when_not": [
+      "unequal sharing",
+      "remainder or leftover after distribution",
+      "rate or unit-price calculation"
+    ],
+    "tags": [
+      "equal-sharing",
+      "division",
+      "same-per-recipient"
+    ]
+  }
+]

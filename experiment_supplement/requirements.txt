@@ -1,0 +1,10 @@
+requests>=2.31
+jsonschema>=4.20
+pyyaml>=6.0
+pandas>=2.0
+numpy>=1.26
+scipy>=1.11
+tqdm>=4.66
+openai>=1.30
+tenacity>=8.2
+transformers>=4.51

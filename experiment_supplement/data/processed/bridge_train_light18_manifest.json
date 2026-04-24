@@ -1,0 +1,235 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_memory.jsonl",
+  "selection_policy": "light bridge subset with method quotas; exclude listener endpoints; prefer no request body and lower spec_chars",
+  "method_quotas": {
+    "DELETE": 6,
+    "GET": 6,
+    "POST": 6
+  },
+  "availability": {
+    "DELETE": 13,
+    "GET": 14,
+    "POST": 11
+  },
+  "n_selected": 18,
+  "exclude_jsonl": [],
+  "skipped": {
+    "excluded": 0,
+    "listener": 36,
+    "unknown_method": 7
+  },
+  "rows": [
+    {
+      "sample_id": "account_management:delete:8996b5a279",
+      "method": "DELETE",
+      "path": "/billFormat/{id}",
+      "spec_chars": 9275,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:1898b738ff",
+      "method": "GET",
+      "path": "/billFormat/{id}",
+      "spec_chars": 9084,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:24649e8624",
+      "method": "GET",
+      "path": "/financialAccount/{id}",
+      "spec_chars": 9096,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:2f223072a6",
+      "method": "GET",
+      "path": "/settlementAccount",
+      "spec_chars": 9092,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "pagination"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:b29f85c52f",
+      "method": "GET",
+      "path": "/billFormat",
+      "spec_chars": 9036,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "pagination"
+      ]
+    },
+    {
+      "sample_id": "account_management:post:6c6e2bf059",
+      "method": "POST",
+      "path": "/billingCycleSpecification",
+      "spec_chars": 13790,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "account_management:post:8fef69d64e",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2410,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "api_serviceordering:delete:f99e2295ff",
+      "method": "DELETE",
+      "path": "/hub/{id}",
+      "spec_chars": 7573,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "customer_management:post:2e7d663310",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2989,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "customer_management:post:8b1503abae",
+      "method": "POST",
+      "path": "/customer",
+      "spec_chars": 13365,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "party_management:delete:d26eec5f66",
+      "method": "DELETE",
+      "path": "/individual/{id}",
+      "spec_chars": 9271,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "party_management:get:5ea452af7f",
+      "method": "GET",
+      "path": "/organization",
+      "spec_chars": 9048,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "pagination"
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:delete:c7251a50a4",
+      "method": "DELETE",
+      "path": "/hub/{id}",
+      "spec_chars": 1455,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "product_catalog_management:get:f604b141b7",
+      "method": "GET",
+      "path": "/category",
+      "spec_chars": 9036,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "pagination"
+      ]
+    },
+    {
+      "sample_id": "productordering:delete:f96408f3be",
+      "method": "DELETE",
+      "path": "/productOrder/{id}",
+      "spec_chars": 9279,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "productordering:post:dc70a18d6b",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 2404,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "quote:post:ed77f5e6e1",
+      "method": "POST",
+      "path": "/hub",
+      "spec_chars": 10003,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "service_inventory_management:delete:f9a4591641",
+      "method": "DELETE",
+      "path": "/hub/{id}",
+      "spec_chars": 1459,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    }
+  ]
+}

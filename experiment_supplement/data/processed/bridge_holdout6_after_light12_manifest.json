@@ -1,0 +1,79 @@
+{
+  "source": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_memory.jsonl",
+  "excluded_training_manifest": "/cephfs/luyanzhen/research/experiment_supplement/data/processed/bridge_train_light12_manifest.json",
+  "selection_policy": "remaining bridge pool after excluding light12 training samples; choose lowest-spec non-listener endpoints with quotas DELETE=2, GET=2, POST=2",
+  "n_selected": 6,
+  "rows": [
+    {
+      "sample_id": "account_management:delete:8996b5a279",
+      "method": "DELETE",
+      "path": "/billFormat/{id}",
+      "spec_chars": 9275,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:24649e8624",
+      "method": "GET",
+      "path": "/financialAccount/{id}",
+      "spec_chars": 9096,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    },
+    {
+      "sample_id": "account_management:get:2f223072a6",
+      "method": "GET",
+      "path": "/settlementAccount",
+      "spec_chars": 9092,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "pagination"
+      ]
+    },
+    {
+      "sample_id": "account_management:post:6c6e2bf059",
+      "method": "POST",
+      "path": "/billingCycleSpecification",
+      "spec_chars": 13790,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "customer_management:post:8b1503abae",
+      "method": "POST",
+      "path": "/customer",
+      "spec_chars": 13365,
+      "has_request_body": true,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "invalid_value"
+      ]
+    },
+    {
+      "sample_id": "productordering:delete:f96408f3be",
+      "method": "DELETE",
+      "path": "/productOrder/{id}",
+      "spec_chars": 9279,
+      "has_request_body": false,
+      "required_categories": [
+        "happy_path",
+        "required_param_missing",
+        "resource_not_found"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "option": "modify",
+    "modified_from": "E30",
+    "experience": "Use area multiplication only when a geometric region and the needed dimensions are explicitly given.",
+    "when": [
+      "a geometric shape or region is described",
+      "length, width, side, base, or height are explicitly given",
+      "the question asks for area or surface measure"
+    ],
+    "when_not": [
+      "ownership or transfer stories ask who has more or how many are left",
+      "buying, selling, giving, or receiving changes a quantity",
+      "the question asks for a difference or updated total rather than area"
+    ],
+    "tags": [
+      "geometry-explicit-dimensions",
+      "transfer-exclusion",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E9",
+    "experience": "Multiply dimensions for area only after confirming the quantities are geometric dimensions of the same shape.",
+    "when": [
+      "a shape is named or implied",
+      "the quantities represent dimensions of that shape",
+      "the target is area rather than a changed count or comparison"
+    ],
+    "when_not": [
+      "objects are bought, sold, given away, or compared across people",
+      "the numbers are counts, scores, or collections rather than dimensions",
+      "the question asks how many more, how many left, or a new total"
+    ],
+    "tags": [
+      "shape-dimension-check",
+      "nongeometry-exclusion",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E31",
+    "experience": "Use ratio reasoning only when the answer must relate quantities multiplicatively or in simplest ratio form.",
+    "when": [
+      "the question asks for a ratio, rate, proportion, or multiplicative comparison",
+      "one quantity is described as times, per, for every, or proportional to another",
+      "simplifying a multiplicative relationship is part of the answer"
+    ],
+    "when_not": [
+      "the question asks how many more, how many left, or an updated total after transfer",
+      "a direct additive difference solves the problem",
+      "the comparison is change-after-giving, buying, or selling rather than ratio"
+    ],
+    "tags": [
+      "multiplicative-comparison-only",
+      "difference-exclusion",
+      "repair"
+    ]
+  },
+  {
+    "option": "modify",
+    "modified_from": "E11",
+    "experience": "Convert a fraction to a percentage only when the requested answer is explicitly a percent or percent-rate.",
+    "when": [
+      "the question explicitly asks for a percent, percentage, or percent-rate",
+      "a part-to-whole fraction must be expressed as a percent",
+      "percent language appears in the target quantity"
+    ],
+    "when_not": [
+      "the answer is a changed count, leftover, or additive difference",
+      "the problem is solved by subtraction or addition without reporting a percent",
+      "transfer or comparison language appears without any requested percent"
+    ],
+    "tags": [
+      "explicit-percent-target",
+      "change-problem-exclusion",
+      "repair"
+    ]
+  }
+]

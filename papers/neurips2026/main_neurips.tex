@@ -1,0 +1,71 @@
+\documentclass{article}
+
+% Submission-oriented entry file.
+% If the official NeurIPS style file is available, default to anonymous review mode.
+% For an arXiv/preprint build, change this to \usepackage[preprint]{neurips_2025}.
+% For camera-ready, change this to \usepackage[final]{neurips_2025}.
+\IfFileExists{neurips_2025.sty}{
+  \usepackage{neurips_2025}
+}{
+  \usepackage[a4paper,margin=1in]{geometry}
+}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\graphicspath{{figures/}}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\urlstyle{tt}
+
+\title{A Control Architecture for Training-Free Memory Use}
+\author{
+\parbox[t]{0.42\textwidth}{\centering
+Yanzhen Lu\\[0.4ex]
+\small Shanghai Qizhi Institute\\[0.2ex]
+\small \texttt{luyanzhen@sqz.ac.cn}
+}\hfill
+\parbox[t]{0.42\textwidth}{\centering
+Muchen Jiang\\
+\small Nanjing Whale Cloud\\[0.4ex]
+\small \texttt{jiang.muchen2@iwhalecloud.com}\\[0.2ex]
+}\\[6.0ex]
+\parbox[t]{0.42\textwidth}{\centering
+Zhicheng Qian\\[0.4ex]
+\small Southeast University\\[0.2ex]
+\small \texttt{220232282@seu.edu.cn}
+}\hfill
+\parbox[t]{0.42\textwidth}{\centering
+Xingyu Zhou\\[0.4ex]
+\small Xiamen University\\[0.2ex]
+\small \texttt{33520241153320@stu.xmu.edu.cn}
+}
+}
+\date{}
+
+\newcommand{\method}{TAG}
+\newcommand{\pp}{\mathrm{pp}}
+\newcommand{\hm}{\text{Help}-\text{Hurt}}
+\newcommand{\acc}{\text{Acc}}
+\newcommand{\score}{\text{Score}}
+\newcommand{\calls}{\text{Calls/Q}}
+
+\begin{document}
+\input{main_body_new}
+\end{document}
